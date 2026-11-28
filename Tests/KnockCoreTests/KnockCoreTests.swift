@@ -567,6 +567,28 @@ final class FalseTriggerTests: XCTestCase {
         XCTAssertEqual(learnt.count, 6)
     }
 
+    func testKnockMarkedNotMeByMistakeDoesNotBlockYourKnocks() {
+        let knocks = trainedKnocks()
+        var x = synth.signal(duration: 3)
+        synth.addKnocks(&x, at: [0.5, 0.75, 1.0], amp: 0.35)
+        let triple = samples(x)
+        XCTAssertEqual(triple.count, 3)
+        // One of your own knocks ended up on the "That wasn't me" list.
+        let mistaken = [triple[0].features]
+        for sound in triple {
+            XCTAssertEqual(KnockVerifier.verify(sound, knocks: knocks, rejected: mistaken), .accepted)
+            XCTAssertEqual(KnockVerifier.verify(sound, knocks: knocks, rejected: mistaken, midPattern: true), .accepted)
+        }
+        // Cleaning up removes it, but keeps a real "not me" sound like a door.
+        let door = doorSounds().map(\.features)
+        let pruned = KnockVerifier.pruneRejected(mistaken + door, knocks: knocks)
+        XCTAssertEqual(pruned, door)
+        // A door marked "That wasn't me" is still ignored.
+        for sound in doorSounds() {
+            XCTAssertNotEqual(KnockVerifier.verify(sound, knocks: knocks, rejected: door), .accepted)
+        }
+    }
+
     func testVerifierAcceptsYourKnocksIncludingDuringAMovie() {
         let knocks = trainedKnocks()
         XCTAssertEqual(knocks.count, 8)

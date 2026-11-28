@@ -86,6 +86,22 @@ public enum KnockVerifier {
     public static let similarityFloor = 0.5
     public static let similarityCeiling = 0.8
 
+    /// "That wasn't me" sounds that sound just like your taught knocks (almost certainly real knocks
+    /// marked by mistake) are dropped, so they stop blocking you.
+    public static let mistakenRejectSimilarity = 0.9
+
+    public static func pruneRejected(_ rejected: [[Double]], knocks: [SoundSample]) -> [[Double]] {
+        let trained = knocks.filter { $0.features.count >= FeatureExtractor.bandCount }
+            .map { Array($0.features.prefix(FeatureExtractor.bandCount)) }
+        guard trained.count >= minimumSamples else { return rejected }
+        return rejected.filter { sound in
+            guard sound.count >= FeatureExtractor.bandCount else { return true }
+            let shape = Array(sound.prefix(FeatureExtractor.bandCount))
+            let alike = trained.filter { PatternConsistency.correlation($0, shape) >= mistakenRejectSimilarity }.count
+            return alike < 2           // matches at least two of your knocks closely → a real knock
+        }
+    }
+
     /// Compares the sound's tone shape (the loudness-normalised frequency bands) with your trained
     /// knocks. Tone shape survives background noise well, so knocks during a movie still match, while a
     /// door, footsteps or a clap have a clearly different shape.
@@ -113,7 +129,10 @@ public enum KnockVerifier {
             .filter { $0.count == dim }
             .map { PatternConsistency.correlation(shape($0), query) }
             .max() ?? -1
-        if rejectSimilarity > knockSimilarity { return .markedAsNotAKnock }
+        // Only when the sound is clearly more like a "That wasn't me" sound than like your knocks: a
+        // real knock that ended up on that list by mistake mustn't block your own knocks.
+        let margin = midPattern ? 0.15 : 0.05
+        if rejectSimilarity > knockSimilarity + margin { return .markedAsNotAKnock }
 
         // How alike the user's own knocks are: each one's best match among the others.
         var bestMatches: [Double] = []

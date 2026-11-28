@@ -261,6 +261,7 @@ final class AppState: ObservableObject {
 
         AppState.current = self
         refreshDetectorParams()
+        pruneMistakenRejections()
         if Self.isSnapshotMode {
             // Example activity so the screenshots look like real use.
             appendLog("Sonar: welcome back")
@@ -610,6 +611,7 @@ final class AppState: ObservableObject {
             if session.remaining <= 0 {
                 training = nil
                 appendLog("Finished training “\(name)”")
+                pruneMistakenRejections()
                 playFeedback()
             } else {
                 training = session
@@ -687,7 +689,15 @@ final class AppState: ObservableObject {
             appendLog("\(description) → \(rule.name)")
         }
         lastFiredKnocks = knocks
-        lastFiredAt = Date()
+        let firedAt = Date()
+        lastFiredAt = firedAt
+        // The "Wasn't you?" offer disappears after a minute, so a later click can't mark a real knock.
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 60_000_000_000)
+            guard let self, self.lastFiredAt == firedAt else { return }
+            self.lastFiredAt = nil
+            self.lastFiredKnocks = []
+        }
         playFeedback()
     }
 
@@ -1104,7 +1114,7 @@ final class AppState: ObservableObject {
     }
 
     func markLastAsNotMe() {
-        guard !lastFiredKnocks.isEmpty else { return }
+        guard canMarkLastAsNotMe else { return }
         config.rejectedSounds.append(contentsOf: lastFiredKnocks.map(\.features))
         if config.rejectedSounds.count > Self.maxRejectedSounds {
             config.rejectedSounds.removeFirst(config.rejectedSounds.count - Self.maxRejectedSounds)
@@ -1120,6 +1130,15 @@ final class AppState: ObservableObject {
 
     func forgetRejectedSounds() {
         config.rejectedSounds = []
+    }
+
+    /// Drops "That wasn't me" sounds that sound just like your taught knocks (marked by mistake).
+    private func pruneMistakenRejections() {
+        let kept = KnockVerifier.pruneRejected(config.rejectedSounds, knocks: config.trainedKnocks)
+        let removed = config.rejectedSounds.count - kept.count
+        guard removed > 0 else { return }
+        config.rejectedSounds = kept
+        appendLog("Removed \(removed) “That wasn't me” sound\(removed == 1 ? "" : "s") that sounded just like your knock")
     }
 
     func zoneName(_ id: UUID?) -> String? {
