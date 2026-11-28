@@ -235,6 +235,30 @@ final class PatternTests: XCTestCase {
         XCTAssertEqual(g.add(at: 0.2, zone: nil), [KnockPattern(count: 2, zoneID: nil)])
     }
 
+    func testExtraKnocksAfterMaxCountDontStartANewPattern() {
+        // Longest rule is 3 knocks; the user knocks 5 times quickly.
+        let g = PatternGrouper(gap: 0.4, maxCount: 3)
+        var fired: [KnockPattern] = []
+        for t in [0.0, 0.25, 0.5, 0.75, 1.0] {
+            XCTAssertEqual(g.accepts(at: t), t <= 0.5)
+            fired += g.add(at: t, zone: nil)
+        }
+        if let p = g.poll(now: 3) { fired.append(p) }
+        XCTAssertEqual(fired, [KnockPattern(count: 3, zoneID: nil)])
+        // After a pause, knocking works again.
+        _ = g.add(at: 4.0, zone: nil)
+        _ = g.add(at: 4.2, zone: nil)
+        XCTAssertEqual(g.poll(now: 5), KnockPattern(count: 2, zoneID: nil))
+    }
+
+    func testMidPattern() {
+        let g = PatternGrouper(gap: 0.4, maxCount: 4)
+        XCTAssertFalse(g.isMidPattern(at: 0))
+        _ = g.add(at: 0, zone: nil)
+        XCTAssertTrue(g.isMidPattern(at: 0.3))
+        XCTAssertFalse(g.isMidPattern(at: 0.6))
+    }
+
     func testLateKnockStartsNewPatternWithoutPoll() {
         let g = PatternGrouper(gap: 0.4, maxCount: 4)
         _ = g.add(at: 0, zone: nil)
@@ -415,6 +439,42 @@ final class FalseTriggerTests: XCTestCase {
         XCTAssertTrue(PatternConsistency.isConsistent(samples(x)))
     }
 
+    func testFourKnocksThatFadeOrSwellAreConsistent() {
+        // People's knocks get softer (or harder) over a 3–4 knock pattern.
+        var fading = synth.signal(duration: 3)
+        for (i, amp) in [Float(0.45), 0.3, 0.2, 0.13].enumerated() {
+            synth.addKnocks(&fading, at: [0.5 + Double(i) * 0.25], amp: amp)
+        }
+        let knocks = samples(fading)
+        XCTAssertEqual(knocks.count, 4)
+        XCTAssertTrue(PatternConsistency.isConsistent(knocks))
+    }
+
+    func testOneOddKnockDoesNotSinkAFourKnockPattern() {
+        var x = synth.signal(duration: 3)
+        synth.addKnocks(&x, at: [0.5, 0.75], amp: 0.3)
+        synth.addKnocks(&x, at: [1.0], amp: 0.3, modes: [700, 2600, 5200])   // landed on a different spot
+        synth.addKnocks(&x, at: [1.25], amp: 0.3)
+        let knocks = samples(x)
+        XCTAssertEqual(knocks.count, 4)
+        XCTAssertTrue(PatternConsistency.isConsistent(knocks))
+    }
+
+    func testVerifierIsLenientMidPattern() {
+        let knocks = trainedKnocks()
+        var x = synth.signal(duration: 2)
+        synth.addKnocks(&x, at: [0.5], amp: 0.035)    // a very soft follow-up knock
+        guard let sound = detectSounds(x, sensitivity: 1).map({ SoundSample(features: $0.features, peak: $0.peak) }).first else {
+            return XCTFail("not detected")
+        }
+        XCTAssertEqual(KnockVerifier.verify(sound, knocks: knocks, rejected: []), .tooQuiet)
+        XCTAssertEqual(KnockVerifier.verify(sound, knocks: knocks, rejected: [], midPattern: true), .accepted)
+        // A door is still rejected, even mid-pattern.
+        for door in doorSounds() {
+            XCTAssertNotEqual(KnockVerifier.verify(door, knocks: knocks, rejected: [], midPattern: true), .accepted)
+        }
+    }
+
     func testVerifierAcceptsYourKnocksIncludingDuringAMovie() {
         let knocks = trainedKnocks()
         XCTAssertEqual(knocks.count, 8)
@@ -448,7 +508,9 @@ final class FalseTriggerTests: XCTestCase {
         let base = DetectorParams.forSensitivity(0.5)
         let adapted = base.adapted(toTaughtPeaks: [0.03, 0.035, 0.04, 0.03, 0.045])
         XCTAssertLessThan(adapted.minPeak, base.minPeak)
-        XCTAssertEqual(adapted.minPeak, 0.015, accuracy: 0.001)
+        XCTAssertEqual(adapted.minPeak, 0.018, accuracy: 0.001)
+        // Never so low that rebounds and desk noise count.
+        XCTAssertGreaterThanOrEqual(base.adapted(toTaughtPeaks: [0.01, 0.01, 0.012, 0.011]).minPeak, 0.015)
         // Firm taught knocks never make the detector stricter than the slider.
         XCTAssertEqual(base.adapted(toTaughtPeaks: [0.4, 0.5, 0.45, 0.42]).minPeak, base.minPeak)
         // Not taught yet: unchanged.

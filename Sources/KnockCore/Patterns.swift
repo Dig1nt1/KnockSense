@@ -89,14 +89,38 @@ public final class PatternGrouper {
         self.maxCount = maxCount
     }
 
+    /// After a pattern fires early (it reached `maxCount`), further knocks in the same burst are
+    /// ignored until a gap of silence, so a 4th knock doesn't start a new pattern of its own.
+    private var swallowing = false
+
     public var pendingCount: Int { zones.count }
 
+    /// Whether a knock now would be part of a pattern in progress.
+    public func isMidPattern(at time: TimeInterval) -> Bool {
+        !zones.isEmpty && time - lastTime <= gap
+    }
+
+    /// Whether `add(at:)` would use a knock at this time (false while swallowing extra knocks).
+    public func accepts(at time: TimeInterval) -> Bool {
+        !(swallowing && time - lastTime <= gap)
+    }
+
     public func add(at time: TimeInterval, zone: UUID?) -> [KnockPattern] {
+        if swallowing {
+            if time - lastTime <= gap {
+                lastTime = time
+                return []
+            }
+            swallowing = false
+        }
         var emitted: [KnockPattern] = []
         if !zones.isEmpty, time - lastTime > gap { emitted.append(flush()) }
         zones.append(zone)
         lastTime = time
-        if zones.count >= max(1, maxCount) { emitted.append(flush()) }
+        if zones.count >= max(1, maxCount) {
+            emitted.append(flush())
+            swallowing = true
+        }
         return emitted
     }
 
@@ -106,7 +130,10 @@ public final class PatternGrouper {
         return flush()
     }
 
-    public func reset() { zones = [] }
+    public func reset() {
+        zones = []
+        swallowing = false
+    }
 
     private func flush() -> KnockPattern {
         var counts: [UUID?: Int] = [:]

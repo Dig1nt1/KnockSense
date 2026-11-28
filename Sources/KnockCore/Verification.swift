@@ -17,23 +17,36 @@ public struct SoundSample: Equatable, Sendable {
 public enum PatternConsistency {
     /// Minimum correlation between the spectral shapes of the knocks in a pattern.
     public static let minimumShapeCorrelation = 0.6
-    /// Maximum loudness difference between the loudest and quietest knock (12 dB).
+    /// Maximum loudness difference between the two sounds of a double knock (12 dB). A door's latch
+    /// click and its slam usually differ by more.
     public static let maximumPeakRatio: Float = 4
+    /// In longer patterns, each knock must be within this factor of the pattern's typical loudness.
+    /// People's knocks naturally get softer or harder over three or four knocks.
+    public static let maximumPeakRatioToMedian: Float = 4
 
     public static func isConsistent(_ knocks: [SoundSample]) -> Bool {
         guard knocks.count >= 2 else { return true }
         let peaks = knocks.map(\.peak)
-        if let lo = peaks.min(), let hi = peaks.max(), lo > 0, hi / lo > maximumPeakRatio { return false }
+        if knocks.count == 2 {
+            if let lo = peaks.min(), let hi = peaks.max(), lo > 0, hi / lo > maximumPeakRatio { return false }
+        } else {
+            let median = peaks.sorted()[peaks.count / 2]
+            for p in peaks where p > 0 && median > 0 && max(p / median, median / p) > maximumPeakRatioToMedian {
+                return false
+            }
+        }
         // Tone shape only exists for microphone fingerprints; motion-sensor knocks are checked on
         // loudness alone (a door can't shake the Mac anyway).
         guard knocks.allSatisfy({ $0.features.count >= FeatureExtractor.bandCount }) else { return true }
         let shapes = knocks.map { Array($0.features.prefix(FeatureExtractor.bandCount)) }
+        // Every knock must sound like at least one other knock in the pattern (for a double knock the
+        // two must match). In a pattern of four or more, one odd-sounding knock is forgiven.
+        var unmatched = 0
         for i in 0..<shapes.count {
-            for j in (i + 1)..<shapes.count where correlation(shapes[i], shapes[j]) < minimumShapeCorrelation {
-                return false
-            }
+            let best = shapes.indices.filter { $0 != i }.map { correlation(shapes[i], shapes[$0]) }.max() ?? 1
+            if best < minimumShapeCorrelation { unmatched += 1 }
         }
-        return true
+        return unmatched <= (shapes.count >= 4 ? 1 : 0)
     }
 
     static func correlation(_ a: [Double], _ b: [Double]) -> Double {
@@ -66,9 +79,9 @@ public enum KnockVerifier {
 
     /// Trained knocks needed before verification switches on.
     public static let minimumSamples = 4
-    /// A knock must be at least this fraction of your quieter trained knocks' loudness (about −22 dB),
+    /// A knock must be at least this fraction of your quieter trained knocks' loudness (about −16 dB),
     /// so a gentle tap still counts after teaching with firm knocks, but a far-away sound doesn't.
-    public static let minimumRelativePeak = 0.08
+    public static let minimumRelativePeak = 0.15
     /// Bounds for the tone-shape similarity a sound needs to count as your knock.
     public static let similarityFloor = 0.5
     public static let similarityCeiling = 0.8
@@ -76,13 +89,18 @@ public enum KnockVerifier {
     /// Compares the sound's tone shape (the loudness-normalised frequency bands) with your trained
     /// knocks. Tone shape survives background noise well, so knocks during a movie still match, while a
     /// door, footsteps or a clap have a clearly different shape.
-    public static func verify(_ sound: SoundSample, knocks: [SoundSample], rejected: [[Double]]) -> Verdict {
+    /// `midPattern`: the sound follows a knock you just made (2nd, 3rd… knock of a pattern). It is
+    /// judged more leniently, since the pattern as a whole is checked again afterwards and a door or
+    /// footstep rarely lands right after a real knock.
+    public static func verify(_ sound: SoundSample, knocks: [SoundSample], rejected: [[Double]],
+                              midPattern: Bool = false) -> Verdict {
         let dim = sound.features.count
         let positives = knocks.filter { $0.features.count == dim }
         guard dim >= FeatureExtractor.bandCount, positives.count >= minimumSamples else { return .notTrained }
 
         let peaks = positives.map { Double($0.peak) }.filter { $0 > 0 }.sorted()
-        if !peaks.isEmpty, Double(sound.peak) < peaks[peaks.count / 10] * minimumRelativePeak {
+        let relativePeak = midPattern ? minimumRelativePeak / 2 : minimumRelativePeak
+        if !peaks.isEmpty, Double(sound.peak) < peaks[peaks.count / 10] * relativePeak {
             return .tooQuiet
         }
 
@@ -106,7 +124,8 @@ public enum KnockVerifier {
         }
         bestMatches.sort()
         let typical = bestMatches[bestMatches.count / 10]      // 10th percentile: allow for variation
-        let threshold = min(similarityCeiling, max(similarityFloor, typical - 0.15))
+        var threshold = min(similarityCeiling, max(similarityFloor, typical - 0.15))
+        if midPattern { threshold -= 0.1 }
         return knockSimilarity >= threshold ? .accepted : .notLikeYourKnock
     }
 }

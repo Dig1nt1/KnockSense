@@ -20,7 +20,7 @@ public struct DetectorParams: Equatable, Sendable {
     public var tailStart: Double = 0.02
     public var decayTime: Double = 0.05
     /// Dead time after a knock onset so one knock is never counted twice.
-    public var refractoryTime: Double = 0.1
+    public var refractoryTime: Double = 0.12
 
     public init(onsetRatio: Double = 8, minPeak: Float = 0.05) {
         self.onsetRatio = onsetRatio
@@ -36,17 +36,17 @@ public struct DetectorParams: Equatable, Sendable {
     }
 
     /// Sensitivity while teaching a knock or an area, so gentle knocks register too.
-    public static let teachingSensitivity = 0.9
+    public static let teachingSensitivity = 0.8
 
-    /// Once you've taught your knock, the tone check keeps doors and noise out, so the detector can
-    /// listen for knocks as gentle as yours: the loudness floor drops to half your quieter taught knocks.
+    /// Once you've taught your knock, the detector also hears knocks as gentle as the ones you taught:
+    /// the loudness floor drops to a bit below your quieter taught knocks (never below 0.015, so
+    /// rebounds, echoes and desk noise don't count). It never becomes stricter than the slider.
     public func adapted(toTaughtPeaks taught: [Double]) -> DetectorParams {
         let peaks = taught.filter { $0 > 0 }.sorted()
         guard peaks.count >= KnockVerifier.minimumSamples else { return self }
         var params = self
         let quiet = peaks[peaks.count / 10]
-        params.minPeak = min(minPeak, Float(max(0.008, quiet * 0.5)))
-        params.onsetRatio = min(onsetRatio, DetectorParams.forSensitivity(0.7).onsetRatio)
+        params.minPeak = min(minPeak, Float(max(0.015, quiet * 0.6)))
         return params
     }
 }

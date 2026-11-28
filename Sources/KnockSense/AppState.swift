@@ -591,11 +591,14 @@ final class AppState: ObservableObject {
         }
 
         let sound = SoundSample(features: features, peak: peak)
+        let midPattern = grouper.isMidPattern(at: now)
         if config.verifyKnocks {
-            let verdict = KnockVerifier.verify(sound, knocks: config.trainedKnocks, rejected: config.rejectedSounds)
+            let verdict = KnockVerifier.verify(sound, knocks: config.trainedKnocks, rejected: config.rejectedSounds,
+                                               midPattern: midPattern)
             if let reason = Self.rejectionReason(verdict) {
                 lastKnock = "Ignored a sound — \(reason)"
-                if testMode { appendLog("Test: ignored a sound — \(reason)") }
+                // A knock dropped in the middle of a pattern changes the count; say so.
+                if testMode || midPattern { appendLog("Ignored a knock — \(reason)") }
                 return
             }
         }
@@ -614,7 +617,7 @@ final class AppState: ObservableObject {
             appendLog("Test: \(zoneName.map { "knock on \($0)" } ?? "knock (no areas trained)")")
             return
         }
-        pendingKnocks.append(sound)
+        if grouper.accepts(at: now) { pendingKnocks.append(sound) }
         for pattern in grouper.add(at: now, zone: result?.zoneID) { fire(pattern) }
     }
 
