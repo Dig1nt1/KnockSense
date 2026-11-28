@@ -122,6 +122,7 @@ final class AppState: ObservableObject {
     private var testLeavingReadings: [SonarAnalyzer.Reading] = []
     private var volumeBeforeTest: GuardSystem.VolumeState?
     private var enabledBeforeSonarTest: Bool?
+    private var lastSonarRestart: TimeInterval = -.infinity
     private var screenLocked = false
     /// The display is off (it went to sleep, the lid closed or the Mac is going to sleep).
     private(set) var displayAsleep = false
@@ -349,6 +350,9 @@ final class AppState: ObservableObject {
     /// The sonar tone engine can stop by itself (sleep/wake, output changes); start it again.
     private func checkSonarTone() {
         guard sonarNeeded, sonarEmitter.isRunning, !sonarEmitter.isPlaying else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        guard now - lastSonarRestart > 30 else { return }
+        lastSonarRestart = now
         sonarEmitter.stop()
         refreshSonar()
         appendLog("Sonar tone restarted")
@@ -538,19 +542,11 @@ final class AppState: ObservableObject {
 
     // MARK: - Knock handling
 
-    /// The microphone listens extra closely while you teach a knock or an area, so gentle knocks count.
-    /// Once your knock is taught it listens for knocks as gentle as yours; the tone check keeps doors out.
+    /// The Sensitivity slider decides how quiet a knock may be. While teaching, normal (not hard)
+    /// knocks register too; TrainingCollector keeps stray sounds out of what's learnt.
     private func refreshDetectorParams() {
-        if training != nil {
-            audio.updateParams(.forSensitivity(max(config.sensitivity, DetectorParams.teachingSensitivity)))
-            return
-        }
-        var params = DetectorParams.forSensitivity(config.sensitivity)
-        if config.verifyKnocks {
-            let taught = config.trainedKnocks.filter { $0.features.count >= FeatureExtractor.bandCount }
-            params = params.adapted(toTaughtPeaks: taught.map { Double($0.peak) })
-        }
-        audio.updateParams(params)
+        let sensitivity = training != nil ? max(config.sensitivity, DetectorParams.teachingSensitivity) : config.sensitivity
+        audio.updateParams(.forSensitivity(sensitivity))
     }
 
     /// The click of the Teach / Train button sounds like a knock to the microphone; don't record it.
@@ -680,7 +676,10 @@ final class AppState: ObservableObject {
         let description = "\(pattern.count) knock\(pattern.count == 1 ? "" : "s")" + (zoneName.map { " on \($0)" } ?? "")
         let rules = RuleMatcher.match(pattern, rules: config.rules)
         guard !rules.isEmpty else {
-            appendLog("\(description) — no action set")
+            // A single stray sound isn't worth a log line unless single knocks are used.
+            if pattern.count > 1 || config.rules.contains(where: { $0.enabled && $0.knockCount == 1 }) {
+                appendLog("\(description) — no action set")
+            }
             return
         }
         for rule in rules {

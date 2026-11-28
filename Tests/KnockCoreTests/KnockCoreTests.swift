@@ -149,6 +149,27 @@ final class DetectorTests: XCTestCase {
         XCTAssertEqual(detect(x).count, 3)
     }
 
+    func testSonarToneIsNeverAKnock() {
+        var s = Synth()
+        var x = s.signal(duration: 4)
+        // The 19.5 kHz tone fades on and off (80 ms, like SonarEmitter) and its echo wobbles strongly
+        // as someone moves.
+        func envelope(_ t: Double) -> Double {
+            func ramp(_ a: Double, _ b: Double) -> Double { min(1, max(0, (t - a) / 0.08)) * min(1, max(0, (b - t) / 0.08)) }
+            return max(ramp(0.5, 2.0), ramp(2.3, 9))
+        }
+        for i in x.indices {
+            let t = Double(i) / 48_000
+            let wobble = 1 + 0.6 * sin(2 * .pi * 18 * t) * (t > 1.2 && t < 1.6 ? 1 : 0.2)
+            x[i] += Float(0.3 * envelope(t) * wobble * sin(2 * .pi * 19_500 * t))
+        }
+        XCTAssertEqual(detect(x, params: .forSensitivity(0.8)).count, 0)
+        // Knocks are still heard with the tone playing.
+        var withKnocks = x
+        s.addKnocks(&withKnocks, at: [1.0, 1.25, 3.0], amp: 0.3)
+        XCTAssertEqual(detect(withKnocks).count, 3)
+    }
+
     func testIgnoresSustainedSpeechLikeSound() {
         var s = Synth()
         let x = s.signal(duration: 3, tones: [(1.0, 0.4, 0.3), (1.8, 0.25, 0.3)])
@@ -573,25 +594,6 @@ final class FalseTriggerTests: XCTestCase {
         XCTAssertEqual(gentle.count, 1)
         guard let sound = gentle.first else { return }
         XCTAssertEqual(KnockVerifier.verify(sound, knocks: knocks, rejected: []), .accepted)
-    }
-
-    func testDetectorAdaptsToGentleTaughtKnocks() {
-        let base = DetectorParams.forSensitivity(0.5)
-        let adapted = base.adapted(toTaughtPeaks: [0.03, 0.035, 0.04, 0.03, 0.045])
-        XCTAssertLessThan(adapted.minPeak, base.minPeak)
-        XCTAssertEqual(adapted.minPeak, 0.018, accuracy: 0.001)
-        // Never so low that rebounds and desk noise count.
-        XCTAssertGreaterThanOrEqual(base.adapted(toTaughtPeaks: [0.01, 0.01, 0.012, 0.011]).minPeak, 0.015)
-        // Firm taught knocks never make the detector stricter than the slider.
-        XCTAssertEqual(base.adapted(toTaughtPeaks: [0.4, 0.5, 0.45, 0.42]).minPeak, base.minPeak)
-        // Not taught yet: unchanged.
-        XCTAssertEqual(base.adapted(toTaughtPeaks: [0.03]), base)
-
-        // A gentle knock the normal detector misses is heard once adapted to gentle taught knocks.
-        var x = synth.signal(duration: 2)
-        synth.addKnocks(&x, at: [0.5], amp: 0.035)
-        XCTAssertEqual(detectSounds(x, params: base).count, 0)
-        XCTAssertEqual(detectSounds(x, params: adapted).count, 1)
     }
 
     func testVerifierRejectsMuchQuieterSounds() {

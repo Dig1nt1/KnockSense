@@ -39,18 +39,6 @@ public struct DetectorParams: Equatable, Sendable {
     /// Kept moderate: TrainingCollector only learns sounds that match each other, but the more
     /// background sounds the detector lets through, the more chances for a bad match.
     public static let teachingSensitivity = 0.6
-
-    /// Once you've taught your knock, the detector also hears knocks as gentle as the ones you taught:
-    /// the loudness floor drops to a bit below your quieter taught knocks (never below 0.015, so
-    /// rebounds, echoes and desk noise don't count). It never becomes stricter than the slider.
-    public func adapted(toTaughtPeaks taught: [Double]) -> DetectorParams {
-        let peaks = taught.filter { $0 > 0 }.sorted()
-        guard peaks.count >= KnockVerifier.minimumSamples else { return self }
-        var params = self
-        let quiet = peaks[peaks.count / 10]
-        params.minPeak = min(minPeak, Float(max(0.015, quiet * 0.6)))
-        return params
-    }
 }
 
 /// A detected knock plus a short multi-channel audio snippet starting just before its onset.
@@ -127,6 +115,7 @@ public final class KnockDetector {
         case refractory(until: Int)
     }
     private var state: State = .idle
+    private var fullBandFilters: [[Biquad]] = []
 
     public init(sampleRate: Double, channelCount: Int, params: DetectorParams) {
         self.sampleRate = sampleRate
@@ -138,6 +127,12 @@ public final class KnockDetector {
         self.filters = Self.bandCentres
             .filter { $0 < sampleRate * 0.42 }
             .map { Biquad.bandPass(centre: $0, q: 0.9, sampleRate: sampleRate) }
+        // The full band stops at ~10 kHz (4th order): knocks live below that, while the sonar tone
+        // (19.5 kHz) and other ultrasonic sounds must never look like a knock.
+        if sampleRate > 30_000 {
+            let make = { Biquad.lowPass(cutoff: 10_000, sampleRate: sampleRate) }
+            self.fullBandFilters = (0..<max(1, channelCount)).map { _ in [make(), make()] }
+        }
         self.bandCount = filters.count + 1     // band 0 = full band
         self.frameEnergy = Array(repeating: 0, count: bandCount)
         let attackFrames = max(1, Int((params.attackWindow * sampleRate / Double(hop)).rounded()))
@@ -179,8 +174,14 @@ public final class KnockDetector {
             var sumSquares = 0.0
             var peak: Float = 0
             for c in 0..<used {
-                let v = channels[c][i]
-                ring[c][idx] = v
+                let raw = channels[c][i]
+                ring[c][idx] = raw
+                var v = raw
+                if c < fullBandFilters.count {
+                    var y = Double(raw)
+                    for s in fullBandFilters[c].indices { y = fullBandFilters[c][s].process(y) }
+                    v = Float(y)
+                }
                 sum += v
                 sumSquares += Double(v * v)
                 peak = max(peak, abs(v))
