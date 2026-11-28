@@ -158,13 +158,16 @@ final class AppState: ObservableObject {
 
         audio.onKnock = { [weak self] event in
             // Runs on the audio queue: do the heavier feature extraction here, then hop to the main actor.
+            // Time-stamp the knock here, not when the main thread gets to it, so a busy moment can't
+            // stretch or squeeze the gaps between knocks.
+            let time = ProcessInfo.processInfo.systemUptime
             let features = FeatureExtractor.extract(event)
             let peak = event.peak
             guard let state = self else { return }
             Task { @MainActor in
                 // The microphone may also be running only for the listening features.
                 guard state.config.detectionSource == .microphone else { return }
-                state.handleKnock(peak: peak, features: features)
+                state.handleKnock(peak: peak, features: features, at: time)
             }
         }
         audio.onSpeech = { [weak self] event in
@@ -555,12 +558,14 @@ final class AppState: ObservableObject {
         suppressUntil = max(suppressUntil, ProcessInfo.processInfo.systemUptime + 0.4)
     }
 
-    private func handleKnock(peak: Float, features: [Double]) {
-        let now = ProcessInfo.processInfo.systemUptime
+    private func handleKnock(peak: Float, features: [Double], at time: TimeInterval? = nil) {
+        let current = ProcessInfo.processInfo.systemUptime
+        let now = time ?? current
         guard config.enabled, now >= suppressUntil, !features.isEmpty else { return }
         guard !guardian.isActive else { return }      // no knock actions while Laptop Guard is armed
         guard !pausedForSleep else { return }          // the mic may stay on for sonar; knocks stay paused
-        if config.ignoreWhileTyping && InputActivity.secondsSinceLastInput() < 0.35 {
+        // A key press or trackpad click / scroll just before (or with) the sound: that's what it was.
+        if config.ignoreWhileTyping && current - InputActivity.secondsSinceLastInput() > now - 0.35 {
             return
         }
         lastFeatureDimension = features.count

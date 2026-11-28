@@ -235,18 +235,23 @@ public final class KnockDetector {
                 // after a word in a movie): judge the new hit instead.
                 state = .confirming(newer)
             } else {
-                let e = energies[candidate.band]
-                let full = energies[0]
-                candidate.peakEnergy = max(candidate.peakEnergy, e)
-                candidate.fullPeakEnergy = max(candidate.fullPeakEnergy, full)
-                candidate.peak = max(candidate.peak, peak)
-                candidate.framesLeft -= 1
-                if Double(frameStart - candidate.onset) >= params.tailStart * sampleRate {
-                    candidate.tailBand += e
-                    candidate.tailFull += full
-                    candidate.tailFrames += 1
+                // Another sharp hit (a drum beat, a second knock…) started during the tail: judge the
+                // knock on the tail heard so far, instead of mistaking the new hit for ringing.
+                let interrupted = newer != nil && candidate.tailFrames >= 1
+                if !interrupted {
+                    let e = energies[candidate.band]
+                    let full = energies[0]
+                    candidate.peakEnergy = max(candidate.peakEnergy, e)
+                    candidate.fullPeakEnergy = max(candidate.fullPeakEnergy, full)
+                    candidate.peak = max(candidate.peak, peak)
+                    candidate.framesLeft -= 1
+                    if Double(frameStart - candidate.onset) >= params.tailStart * sampleRate {
+                        candidate.tailBand += e
+                        candidate.tailFull += full
+                        candidate.tailFrames += 1
+                    }
                 }
-                if candidate.framesLeft <= 0 {
+                if candidate.framesLeft <= 0 || interrupted {
                     // Both the band that triggered and the overall sound must have died away quickly:
                     // a word or note keeps going, a knock over a movie drops back to the movie.
                     let frames = Double(max(1, candidate.tailFrames))

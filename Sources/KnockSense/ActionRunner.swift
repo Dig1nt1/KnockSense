@@ -164,8 +164,8 @@ enum Permissions {
 enum InputActivity {
     /// Seconds since the last key press or mouse/trackpad click. Needs no special permission.
     static func secondsSinceLastInput() -> Double {
-        let types: [CGEventType] = [.keyDown, .keyUp, .leftMouseDown, .leftMouseUp,
-                                    .rightMouseDown, .rightMouseUp, .otherMouseDown]
+        let types: [CGEventType] = [.keyDown, .keyUp, .leftMouseDown, .leftMouseUp, .leftMouseDragged,
+                                    .rightMouseDown, .rightMouseUp, .otherMouseDown, .scrollWheel]
         return types
             .map { CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: $0) }
             .min() ?? .infinity
