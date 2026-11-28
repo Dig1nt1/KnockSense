@@ -35,8 +35,14 @@ final class Updater: ObservableObject {
         }
     }
 
-    @Published private(set) var status: Status = .idle
+    @Published private(set) var status: Status = .idle {
+        didSet { if status != oldValue, let line = logLine(for: status) { log?(line) } }
+    }
     @Published private(set) var lastChecked: Date?
+    /// Writes each step to the activity list, so it's clear what the updater is doing.
+    var log: ((String) -> Void)?
+    /// Whether the last check was a quiet background one (not worth a log line when nothing's new).
+    private var quietCheck = false
 
     let currentVersion: String
     let currentBuild: Int
@@ -84,6 +90,7 @@ final class Updater: ObservableObject {
             return
         }
         let previous = status
+        quietCheck = quiet
         status = .checking
         do {
             var request = URLRequest(url: feedURL, cachePolicy: .reloadIgnoringLocalAndRemoteCacheData)
@@ -163,6 +170,17 @@ final class Updater: ObservableObject {
         }
     }
 
+    private func logLine(for status: Status) -> String? {
+        switch status {
+        case .idle, .checking: return nil
+        case .upToDate: return quietCheck ? nil : "Up to date: \(versionText)"
+        case .available(let info): return "Update available: build \(info.build) (you have \(versionText))"
+        case .downloading: return "Downloading the update…"
+        case .installing: return "Installing the update — KnockSense restarts in a moment"
+        case .failed(let reason): return "Update failed: \(reason)"
+        }
+    }
+
     /// Hands off to a tiny shell script that waits for this process to quit, swaps the bundles
     /// (restoring the old one if anything goes wrong) and opens the new version.
     private func relaunch(replacing target: URL, with newApp: URL, staging: URL) throws {
@@ -191,6 +209,9 @@ final class Updater: ObservableObject {
                              target.path, newApp.path, staging.path]
         try process.run()
         NSApp.terminate(nil)
+        // If quitting is held up (an open sheet or dialog), quit anyway: the script is waiting for
+        // this process to end before it can put the new version in place.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { exit(0) }
     }
 
     nonisolated private static func run(_ path: String, _ arguments: [String]) async throws -> Int32 {

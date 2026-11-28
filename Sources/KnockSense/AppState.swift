@@ -274,6 +274,7 @@ final class AppState: ObservableObject {
             return
         }
 
+        updater.log = { [weak self] line in self?.appendLog(line) }
         updater.startAutomaticChecks { [weak self] in self?.config.autoCheckUpdates ?? false }
 
         // Give the audio system a moment after launch (starting instantly can fail at login),
