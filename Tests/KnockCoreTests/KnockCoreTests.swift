@@ -475,6 +475,54 @@ final class FalseTriggerTests: XCTestCase {
         }
     }
 
+    func testTeachingLearnsRealKnocks() {
+        var collector = TrainingCollector()
+        var learnt: [SoundSample] = []
+        for sound in trainedKnocks() { learnt += collector.add(sound) }
+        XCTAssertEqual(learnt.count, 8)      // the first knock is learnt once the second matches it
+    }
+
+    func testTeachingLearnsKnocksThatVaryALot() {
+        // Real knocks vary: force, exact spot, knuckle angle.
+        var x = synth.signal(duration: 10)
+        for i in 0..<8 {
+            let jitter = 1 + Double(i % 5 - 2) * 0.05      // resonances ±10 %
+            synth.addKnocks(&x, at: [0.5 + Double(i)], amp: 0.08 + Float(i % 4) * 0.07,
+                            modes: [400 * jitter, 1500 * jitter, 3200 * jitter])
+        }
+        var collector = TrainingCollector()
+        var learnt: [SoundSample] = []
+        for sound in samples(x) { learnt += collector.add(sound) }
+        XCTAssertEqual(learnt.count, 8)
+    }
+
+    func testTeachingIgnoresBackgroundSounds() {
+        // Teach pressed, nobody knocks: a door, and assorted clicks and bumps around the room.
+        var x = synth.signal(duration: 8)
+        synth.addDoor(&x, at: 0.5)
+        let others: [[Double]] = [[250, 700], [2600, 5500], [900, 3000], [5000, 8000], [120, 350, 9000], [600, 1100]]
+        for (i, modes) in others.enumerated() {
+            synth.addKnocks(&x, at: [2.0 + Double(i)], amp: 0.1 + Float(i % 3) * 0.05, modes: modes)
+        }
+        var collector = TrainingCollector()
+        var learnt: [SoundSample] = []
+        let heard = samples(x)
+        XCTAssertGreaterThanOrEqual(heard.count, 6)
+        for sound in heard { learnt += collector.add(sound) }
+        XCTAssertEqual(learnt.count, 0)
+    }
+
+    func testTeachingIgnoresStrayNoiseBetweenKnocks() {
+        var x = synth.signal(duration: 10)
+        for i in 0..<6 { synth.addKnocks(&x, at: [0.5 + Double(i) * 1.5], amp: 0.3) }
+        synth.addKnocks(&x, at: [1.2], amp: 0.15, modes: [5000, 8000])        // a click
+        synth.addKnocks(&x, at: [4.3], amp: 0.2, modes: [250, 700])           // a bump
+        var collector = TrainingCollector()
+        var learnt: [SoundSample] = []
+        for sound in samples(x) { learnt += collector.add(sound) }
+        XCTAssertEqual(learnt.count, 6)
+    }
+
     func testVerifierAcceptsYourKnocksIncludingDuringAMovie() {
         let knocks = trainedKnocks()
         XCTAssertEqual(knocks.count, 8)

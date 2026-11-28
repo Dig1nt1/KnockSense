@@ -35,8 +35,10 @@ public struct DetectorParams: Equatable, Sendable {
         return DetectorParams(onsetRatio: ratio, minPeak: Float(peak))
     }
 
-    /// Sensitivity while teaching a knock or an area, so gentle knocks register too.
-    public static let teachingSensitivity = 0.8
+    /// Minimum sensitivity while teaching a knock or an area, so normal (not hard) knocks register.
+    /// Kept moderate: TrainingCollector only learns sounds that match each other, but the more
+    /// background sounds the detector lets through, the more chances for a bad match.
+    public static let teachingSensitivity = 0.6
 
     /// Once you've taught your knock, the detector also hears knocks as gentle as the ones you taught:
     /// the loudness floor drops to a bit below your quieter taught knocks (never below 0.015, so

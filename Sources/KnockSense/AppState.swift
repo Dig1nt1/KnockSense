@@ -134,6 +134,7 @@ final class AppState: ObservableObject {
     private var flashTask: Task<Void, Never>?
     private var saveTask: Task<Void, Never>?
     private var suppressUntil: TimeInterval = 0
+    private var trainingCollector = TrainingCollector()
     private var watchdogTask: Task<Void, Never>?
     private var recoveryAttempts = 0
     private var lastRecovery: TimeInterval = 0
@@ -546,17 +547,23 @@ final class AppState: ObservableObject {
         let now = ProcessInfo.processInfo.systemUptime
         guard config.enabled, now >= suppressUntil, !features.isEmpty else { return }
         guard !guardian.isActive else { return }      // no knock actions while Laptop Guard is armed
-        if config.ignoreWhileTyping && training == nil && InputActivity.secondsSinceLastInput() < 0.35 {
+        if config.ignoreWhileTyping && InputActivity.secondsSinceLastInput() < 0.35 {
             return
         }
         lastFeatureDimension = features.count
 
         if var session = training {
-            pulse()
             let name: String
+            // Only learn sounds that match another sound you made (see TrainingCollector).
+            let learn = trainingCollector.add(SoundSample(features: features, peak: peak))
             if let zoneID = session.zoneID {
                 guard let index = config.zones.firstIndex(where: { $0.id == zoneID }) else {
                     training = nil
+                    return
+                }
+                name = config.zones[index].name
+                guard !learn.isEmpty else {
+                    lastKnock = "Training \(name): heard a sound — knock again the same way"
                     return
                 }
                 // Samples from a different microphone setup can't be compared; drop them.
@@ -566,19 +573,27 @@ final class AppState: ObservableObject {
                 }
                 // Keep peaks aligned with samples (older configs may have samples without peaks).
                 while config.zones[index].peaks.count < config.zones[index].samples.count { config.zones[index].peaks.append(0) }
-                config.zones[index].samples.append(features)
-                config.zones[index].peaks.append(Double(peak))
-                name = config.zones[index].name
+                for sample in learn {
+                    config.zones[index].samples.append(sample.features)
+                    config.zones[index].peaks.append(Double(sample.peak))
+                }
             } else {
+                name = "your knock"
+                guard !learn.isEmpty else {
+                    lastKnock = "Training \(name): heard a sound — knock again the same way"
+                    return
+                }
                 if config.knockSamples.contains(where: { $0.count != features.count }) {
                     config.knockSamples = []
                     config.knockPeaks = []
                 }
-                config.knockSamples.append(features)
-                config.knockPeaks.append(Double(peak))
-                name = "your knock"
+                for sample in learn {
+                    config.knockSamples.append(sample.features)
+                    config.knockPeaks.append(Double(sample.peak))
+                }
             }
-            session.remaining -= 1
+            pulse()
+            session.remaining = max(0, session.remaining - learn.count)
             lastKnock = "Training \(name): \(session.total - session.remaining)/\(session.total)"
             if session.remaining <= 0 {
                 training = nil
@@ -1011,6 +1026,8 @@ final class AppState: ObservableObject {
         if !config.enabled { config.enabled = true }
         testMode = false
         ignoreButtonClick()
+        let existing = config.zones.first { $0.id == id }?.soundSamples ?? []
+        trainingCollector = TrainingCollector(existing: existing)
         training = TrainingSession(zoneID: id, total: Self.trainingKnocks, remaining: Self.trainingKnocks)
         grouper.reset()
         pendingKnocks = []
@@ -1023,6 +1040,10 @@ final class AppState: ObservableObject {
         if !config.enabled { config.enabled = true }
         testMode = false
         ignoreButtonClick()
+        // Teaching always starts fresh, so a bad earlier session can't linger.
+        config.knockSamples = []
+        config.knockPeaks = []
+        trainingCollector = TrainingCollector()
         training = TrainingSession(zoneID: nil, total: Self.knockTrainingKnocks, remaining: Self.knockTrainingKnocks)
         grouper.reset()
         pendingKnocks = []

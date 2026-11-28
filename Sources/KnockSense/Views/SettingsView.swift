@@ -224,7 +224,7 @@ struct GeneralView: View {
                         Text("Knock now… \(session.remaining) left").font(.caption.weight(.semibold))
                         Button("Cancel") { state.training = nil }
                     } else {
-                        Button(state.config.knockSamples.isEmpty ? "Teach My Knock" : "Add More") {
+                        Button(state.config.knockSamples.isEmpty ? "Teach My Knock" : "Teach Again") {
                             state.startKnockTraining()
                         }
                         .disabled(state.training != nil)
@@ -351,7 +351,7 @@ struct GeneralView: View {
         if count >= KnockVerifier.minimumSamples {
             return "Learned from \(count) of your knocks. Knock the way you normally will — gentle knocks are fine. Teach more if real knocks get ignored."
         }
-        return "Not taught yet. Click Teach My Knock, then knock \(AppState.knockTrainingKnocks) times on your Mac the way you normally will. Gentle knocks are fine."
+        return "Not taught yet. Click Teach My Knock, then knock \(AppState.knockTrainingKnocks) times on the same spot the way you normally will. Other sounds around you are ignored."
     }
 }
 
