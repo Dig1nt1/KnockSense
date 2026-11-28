@@ -356,7 +356,11 @@ extension Synth {
 
 /// Runs the detector and returns (features, peak, time) for each detected sound.
 func detectSounds(_ x: [Float], sensitivity: Double = 0.5) -> [(features: [Double], peak: Float, time: Double)] {
-    let detector = KnockDetector(sampleRate: 48_000, channelCount: 2, params: .forSensitivity(sensitivity))
+    detectSounds(x, params: .forSensitivity(sensitivity))
+}
+
+func detectSounds(_ x: [Float], params: DetectorParams) -> [(features: [Double], peak: Float, time: Double)] {
+    let detector = KnockDetector(sampleRate: 48_000, channelCount: 2, params: params)
     var out: [(features: [Double], peak: Float, time: Double)] = []
     var i = 0
     while i < x.count {
@@ -430,10 +434,37 @@ final class FalseTriggerTests: XCTestCase {
         }
     }
 
+    func testVerifierAcceptsGentleKnockAfterTeachingFirmOnes() {
+        let knocks = trainedKnocks()
+        var x = synth.signal(duration: 2)
+        synth.addKnocks(&x, at: [0.5], amp: 0.06)     // same knock, about 6× softer than the taught ones
+        let gentle = detectSounds(x, sensitivity: 1).map { SoundSample(features: $0.features, peak: $0.peak) }
+        XCTAssertEqual(gentle.count, 1)
+        guard let sound = gentle.first else { return }
+        XCTAssertEqual(KnockVerifier.verify(sound, knocks: knocks, rejected: []), .accepted)
+    }
+
+    func testDetectorAdaptsToGentleTaughtKnocks() {
+        let base = DetectorParams.forSensitivity(0.5)
+        let adapted = base.adapted(toTaughtPeaks: [0.03, 0.035, 0.04, 0.03, 0.045])
+        XCTAssertLessThan(adapted.minPeak, base.minPeak)
+        XCTAssertEqual(adapted.minPeak, 0.015, accuracy: 0.001)
+        // Firm taught knocks never make the detector stricter than the slider.
+        XCTAssertEqual(base.adapted(toTaughtPeaks: [0.4, 0.5, 0.45, 0.42]).minPeak, base.minPeak)
+        // Not taught yet: unchanged.
+        XCTAssertEqual(base.adapted(toTaughtPeaks: [0.03]), base)
+
+        // A gentle knock the normal detector misses is heard once adapted to gentle taught knocks.
+        var x = synth.signal(duration: 2)
+        synth.addKnocks(&x, at: [0.5], amp: 0.035)
+        XCTAssertEqual(detectSounds(x, params: base).count, 0)
+        XCTAssertEqual(detectSounds(x, params: adapted).count, 1)
+    }
+
     func testVerifierRejectsMuchQuieterSounds() {
         let knocks = trainedKnocks()
         var x = synth.signal(duration: 2)
-        synth.addKnocks(&x, at: [0.5], amp: 0.06)     // same kind of sound, far away / very light
+        synth.addKnocks(&x, at: [0.5], amp: 0.015)    // same kind of sound, far away (about 25× softer)
         // At the highest sensitivity the detector hears it; the loudness check must still reject it.
         let faint = detectSounds(x, sensitivity: 1).map { SoundSample(features: $0.features, peak: $0.peak) }
         XCTAssertEqual(faint.count, 1)

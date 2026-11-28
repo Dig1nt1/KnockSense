@@ -70,7 +70,9 @@ final class AppState: ObservableObject {
     @Published var config: AppConfig {
         didSet { configDidChange(from: oldValue) }
     }
-    @Published var training: TrainingSession?
+    @Published var training: TrainingSession? {
+        didSet { if (oldValue == nil) != (training == nil) { refreshDetectorParams() } }
+    }
     @Published var testMode = false
 
     @Published private(set) var flash = false
@@ -253,6 +255,7 @@ final class AppState: ObservableObject {
         }
 
         AppState.current = self
+        refreshDetectorParams()
         if Self.isSnapshotMode {
             // Example activity so the screenshots look like real use.
             appendLog("Sonar: welcome back")
@@ -518,6 +521,26 @@ final class AppState: ObservableObject {
     }
 
     // MARK: - Knock handling
+
+    /// The microphone listens extra closely while you teach a knock or an area, so gentle knocks count.
+    /// Once your knock is taught it listens for knocks as gentle as yours; the tone check keeps doors out.
+    private func refreshDetectorParams() {
+        if training != nil {
+            audio.updateParams(.forSensitivity(max(config.sensitivity, DetectorParams.teachingSensitivity)))
+            return
+        }
+        var params = DetectorParams.forSensitivity(config.sensitivity)
+        if config.verifyKnocks {
+            let taught = config.trainedKnocks.filter { $0.features.count >= FeatureExtractor.bandCount }
+            params = params.adapted(toTaughtPeaks: taught.map { Double($0.peak) })
+        }
+        audio.updateParams(params)
+    }
+
+    /// The click of the Teach / Train button sounds like a knock to the microphone; don't record it.
+    private func ignoreButtonClick() {
+        suppressUntil = max(suppressUntil, ProcessInfo.processInfo.systemUptime + 0.4)
+    }
 
     private func handleKnock(peak: Float, features: [Double]) {
         let now = ProcessInfo.processInfo.systemUptime
@@ -899,8 +922,11 @@ final class AppState: ObservableObject {
 
     private func configDidChange(from old: AppConfig) {
         if config.sensitivity != old.sensitivity {
-            audio.updateParams(.forSensitivity(config.sensitivity))
             motion.updateParams(.forSensitivity(config.sensitivity))
+        }
+        if config.sensitivity != old.sensitivity || config.verifyKnocks != old.verifyKnocks
+            || config.knockPeaks != old.knockPeaks || config.zones != old.zones {
+            refreshDetectorParams()
         }
         grouper.gap = config.knockGap
         grouper.maxCount = RuleMatcher.maxKnockCount(in: config.rules)
@@ -981,6 +1007,7 @@ final class AppState: ObservableObject {
     func startTraining(_ id: UUID) {
         if !config.enabled { config.enabled = true }
         testMode = false
+        ignoreButtonClick()
         training = TrainingSession(zoneID: id, total: Self.trainingKnocks, remaining: Self.trainingKnocks)
         grouper.reset()
         pendingKnocks = []
@@ -992,6 +1019,7 @@ final class AppState: ObservableObject {
     func startKnockTraining() {
         if !config.enabled { config.enabled = true }
         testMode = false
+        ignoreButtonClick()
         training = TrainingSession(zoneID: nil, total: Self.knockTrainingKnocks, remaining: Self.knockTrainingKnocks)
         grouper.reset()
         pendingKnocks = []

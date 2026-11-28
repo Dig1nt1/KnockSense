@@ -349,9 +349,9 @@ struct GeneralView: View {
     private var knockTrainingText: String {
         let count = state.trainedKnockCount
         if count >= KnockVerifier.minimumSamples {
-            return "Learned from \(count) of your knocks. Knock the way you normally will — teach more if real knocks get ignored."
+            return "Learned from \(count) of your knocks. Knock the way you normally will — gentle knocks are fine. Teach more if real knocks get ignored."
         }
-        return "Not taught yet. Click Teach My Knock, then knock \(AppState.knockTrainingKnocks) times on your Mac the way you normally will."
+        return "Not taught yet. Click Teach My Knock, then knock \(AppState.knockTrainingKnocks) times on your Mac the way you normally will. Gentle knocks are fine."
     }
 }
 

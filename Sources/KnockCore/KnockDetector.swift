@@ -34,6 +34,21 @@ public struct DetectorParams: Equatable, Sendable {
         let peak = 0.25 * pow(0.01 / 0.25, s)         // 0.25 … 0.01 amplitude
         return DetectorParams(onsetRatio: ratio, minPeak: Float(peak))
     }
+
+    /// Sensitivity while teaching a knock or an area, so gentle knocks register too.
+    public static let teachingSensitivity = 0.9
+
+    /// Once you've taught your knock, the tone check keeps doors and noise out, so the detector can
+    /// listen for knocks as gentle as yours: the loudness floor drops to half your quieter taught knocks.
+    public func adapted(toTaughtPeaks taught: [Double]) -> DetectorParams {
+        let peaks = taught.filter { $0 > 0 }.sorted()
+        guard peaks.count >= KnockVerifier.minimumSamples else { return self }
+        var params = self
+        let quiet = peaks[peaks.count / 10]
+        params.minPeak = min(minPeak, Float(max(0.008, quiet * 0.5)))
+        params.onsetRatio = min(onsetRatio, DetectorParams.forSensitivity(0.7).onsetRatio)
+        return params
+    }
 }
 
 /// A detected knock plus a short multi-channel audio snippet starting just before its onset.

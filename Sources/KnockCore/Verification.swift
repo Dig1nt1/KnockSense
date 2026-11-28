@@ -66,8 +66,9 @@ public enum KnockVerifier {
 
     /// Trained knocks needed before verification switches on.
     public static let minimumSamples = 4
-    /// A knock must be at least this fraction of your typical trained knock's loudness (about −12 dB).
-    public static let minimumRelativePeak = 0.25
+    /// A knock must be at least this fraction of your quieter trained knocks' loudness (about −22 dB),
+    /// so a gentle tap still counts after teaching with firm knocks, but a far-away sound doesn't.
+    public static let minimumRelativePeak = 0.08
     /// Bounds for the tone-shape similarity a sound needs to count as your knock.
     public static let similarityFloor = 0.5
     public static let similarityCeiling = 0.8
@@ -81,7 +82,7 @@ public enum KnockVerifier {
         guard dim >= FeatureExtractor.bandCount, positives.count >= minimumSamples else { return .notTrained }
 
         let peaks = positives.map { Double($0.peak) }.filter { $0 > 0 }.sorted()
-        if !peaks.isEmpty, Double(sound.peak) < peaks[peaks.count / 2] * minimumRelativePeak {
+        if !peaks.isEmpty, Double(sound.peak) < peaks[peaks.count / 10] * minimumRelativePeak {
             return .tooQuiet
         }
 
