@@ -9,6 +9,8 @@ final class SonarEmitter: @unchecked Sendable {
     private var engine: AVAudioEngine?
     private let tone = ToneGenerator()
     private(set) var isRunning = false
+    /// False when the tone engine stopped by itself (sleep/wake, an output device or format change).
+    var isPlaying: Bool { engine?.isRunning == true }
 
     func start(level: Float = 0.25) throws {
         guard engine == nil else { return }

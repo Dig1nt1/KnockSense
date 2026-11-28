@@ -10,7 +10,17 @@ public struct Classification: Equatable, Sendable {
 
 /// k-nearest-neighbour classifier over z-score-normalised fingerprints.
 public enum ZoneClassifier {
-    public static func classify(_ features: [Double], zones: [Zone], k: Int = 3) -> Classification? {
+    /// A knock counts as an area only if it's this close to that area's samples, relative to how
+    /// far apart the area's own samples typically are. Otherwise it's "somewhere else" (nil), so
+    /// with just one area trained, knocks elsewhere don't all land on it.
+    public static let unfamiliarFactor = 3.0
+    /// …but never stricter than this (per feature dimension, in normalised units).
+    public static let minimumFamiliarDistance = 0.35
+
+    /// `rejectUnfamiliar`: return nil for a knock unlike any trained area (off for the self-test,
+    /// which asks which area wins).
+    public static func classify(_ features: [Double], zones: [Zone], k: Int = 3,
+                                rejectUnfamiliar: Bool = true) -> Classification? {
         guard !features.isEmpty else { return nil }
         var training: [(zone: UUID, vector: [Double])] = []
         for zone in zones {
@@ -28,14 +38,15 @@ public enum ZoneClassifier {
         for t in training { for d in 0..<dim { std[d] += pow(t.vector[d] - mean[d], 2) } }
         for d in 0..<dim { std[d] = max(0.05, (std[d] / Double(training.count)).squareRoot()) }
 
-        func distance(_ v: [Double]) -> Double {
+        func distance(_ a: [Double], _ b: [Double]) -> Double {
             var sum = 0.0
             for d in 0..<dim {
-                let diff = (v[d] - features[d]) / std[d]
+                let diff = (a[d] - b[d]) / std[d]
                 sum += diff * diff
             }
             return sum.squareRoot()
         }
+        func distance(_ v: [Double]) -> Double { distance(v, features) }
 
         let neighbours = training
             .map { (zone: $0.zone, distance: distance($0.vector)) }
@@ -46,6 +57,20 @@ public enum ZoneClassifier {
         for n in neighbours { votes[n.zone, default: 0] += 1 / (n.distance + 1e-3) }
         let total = votes.values.reduce(0, +)
         guard let best = votes.max(by: { $0.value < $1.value }), total > 0 else { return nil }
+
+        if rejectUnfamiliar {
+            let own = training.filter { $0.zone == best.key }.map(\.vector)
+            if own.count >= 3 {
+                // How close the area's own samples are to each other (each one's nearest other sample).
+                let spacing = own.indices.map { i in
+                    own.indices.filter { $0 != i }.map { distance(own[i], own[$0]) }.min() ?? 0
+                }.sorted()
+                let typical = spacing[spacing.count / 2]
+                let nearest = own.map(distance).min() ?? .infinity
+                let limit = max(unfamiliarFactor * typical, minimumFamiliarDistance * Double(dim).squareRoot())
+                if nearest > limit { return nil }
+            }
+        }
         return Classification(zoneID: best.key, confidence: best.value / total)
     }
 
@@ -58,7 +83,7 @@ public enum ZoneClassifier {
             for si in zone.samples.indices {
                 var reduced = zones
                 let sample = reduced[zi].samples.remove(at: si)
-                guard let result = classify(sample, zones: reduced) else { continue }
+                guard let result = classify(sample, zones: reduced, rejectUnfamiliar: false) else { continue }
                 total += 1
                 if result.zoneID == zone.id { correct += 1 }
             }

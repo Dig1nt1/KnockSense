@@ -121,6 +121,7 @@ final class AppState: ObservableObject {
     private var testAwayReadings: [SonarAnalyzer.Reading] = []
     private var testLeavingReadings: [SonarAnalyzer.Reading] = []
     private var volumeBeforeTest: GuardSystem.VolumeState?
+    private var enabledBeforeSonarTest: Bool?
     private var screenLocked = false
     /// The display is off (it went to sleep, the lid closed or the Mac is going to sleep).
     private(set) var displayAsleep = false
@@ -202,8 +203,10 @@ final class AppState: ObservableObject {
         screenObservers.append(workspace.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
             guard let state = self else { return }
             Task { @MainActor in
-                try? await Task.sleep(nanoseconds: 1_000_000_000)
-                state.checkDisplayAwake()
+                for delay in [1, 3, 8] as [UInt64] {
+                    try? await Task.sleep(nanoseconds: delay * 1_000_000_000)
+                    state.checkDisplayAwake()
+                }
             }
         })
         nameListener.onProblem = { [weak self] problem in
@@ -278,8 +281,8 @@ final class AppState: ObservableObject {
         watchdogTask = Task { @MainActor [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
-                self?.checkDisplayAwake()
                 self?.checkMicrophoneHealth()
+                self?.checkSonarTone()
             }
         }
         if loaded == nil { store.save(initial) }
@@ -322,8 +325,8 @@ final class AppState: ObservableObject {
             matchMicrophoneToNeeds()
             refreshListenFeatures()
             refreshSonar()
-            if !micRunning, config.detectionSource == .microphone { listening = false }
-            if config.detectionSource == .motion { listening = false }
+            // Knocks are paused even if the microphone stays on for sonar.
+            listening = false
             levelModel.level = 0
             grouper.reset()
             pendingKnocks = []
@@ -333,13 +336,25 @@ final class AppState: ObservableObject {
             recoveryAttempts = 0
             if config.detectionSource == .motion { motion.start() }
             matchMicrophoneToNeeds()
+            if micRunning, config.detectionSource == .microphone {
+                listening = true
+                inputDescription = audio.inputDescription
+            }
             refreshListenFeatures()
             refreshSonar()
             appendLog("Listening again")
         }
     }
 
-    /// Catches a missed wake notification: resumes as soon as the main display is really on.
+    /// The sonar tone engine can stop by itself (sleep/wake, output changes); start it again.
+    private func checkSonarTone() {
+        guard sonarNeeded, sonarEmitter.isRunning, !sonarEmitter.isPlaying else { return }
+        sonarEmitter.stop()
+        refreshSonar()
+        appendLog("Sonar tone restarted")
+    }
+
+    /// Catches a missed wake notification after the Mac wakes: resumes once the display is really on.
     private func checkDisplayAwake() {
         guard displayAsleep, CGDisplayIsAsleep(CGMainDisplayID()) == 0 else { return }
         displaySleepChanged(false)
@@ -547,6 +562,7 @@ final class AppState: ObservableObject {
         let now = ProcessInfo.processInfo.systemUptime
         guard config.enabled, now >= suppressUntil, !features.isEmpty else { return }
         guard !guardian.isActive else { return }      // no knock actions while Laptop Guard is armed
+        guard !pausedForSleep else { return }          // the mic may stay on for sonar; knocks stay paused
         if config.ignoreWhileTyping && InputActivity.secondsSinceLastInput() < 0.35 {
             return
         }
@@ -629,7 +645,8 @@ final class AppState: ObservableObject {
         }
 
         if testMode {
-            appendLog("Test: \(zoneName.map { "knock on \($0)" } ?? "knock (no areas trained)")")
+            let elsewhere = config.zones.isEmpty ? "knock (no areas trained)" : "knock (not on a trained area)"
+            appendLog("Test: \(zoneName.map { "knock on \($0)" } ?? elsewhere)")
             return
         }
         if grouper.accepts(at: now) { pendingKnocks.append(sound) }
@@ -696,9 +713,12 @@ final class AppState: ObservableObject {
             if config.presence.lockWhenAway, config.presence.canLock,
                let threshold = config.presence.testResult?.threshold,
                let departure = config.presence.testResult?.departureLevel {
-                if presenceTracker == nil {
+                if presenceTracker == nil || presenceTracker?.threshold != threshold
+                    || presenceTracker?.departureLevel != departure {
+                    // New, or the sonar test was run again: start over with the new calibration.
                     presenceTracker = PresenceTracker(threshold: threshold, departureLevel: departure,
                                                       awaySeconds: config.presence.awaySeconds)
+                    someonePresent = true
                 } else {
                     presenceTracker?.awaySeconds = config.presence.awaySeconds
                 }
@@ -755,10 +775,11 @@ final class AppState: ObservableObject {
 
     private func screenUnlocked() {
         screenLocked = false
-        // Unlocking means you're here: start the "away" clock from now.
-        if let tracker = presenceTracker {
-            presenceTracker = PresenceTracker(threshold: tracker.threshold, departureLevel: tracker.departureLevel,
-                                              awaySeconds: tracker.awaySeconds)
+        // Unlocking means you're here: start the "away" clock from now (with the latest calibration).
+        if presenceTracker != nil, let threshold = config.presence.testResult?.threshold,
+           let departure = config.presence.testResult?.departureLevel {
+            presenceTracker = PresenceTracker(threshold: threshold, departureLevel: departure,
+                                              awaySeconds: config.presence.awaySeconds)
             someonePresent = true
         }
     }
@@ -774,6 +795,8 @@ final class AppState: ObservableObject {
         testLeavingReadings = []
         testAwayReadings = []
         sonarTest = .preparing
+        // The test needs KnockSense on; put it back the way it was afterwards.
+        enabledBeforeSonarTest = config.enabled
         if !config.enabled { config.enabled = true }
         refreshSonar()
         sonarTestTask = Task { @MainActor [weak self] in
@@ -807,7 +830,21 @@ final class AppState: ObservableObject {
         sonarTestTask = nil
         sonarTest = .idle
         restoreVolumeAfterTest()
+        endSonarTest()
+    }
+
+    /// After the test (finished or cancelled): fresh presence tracking, KnockSense back on or off as
+    /// it was, and the tone and microphone only if something still needs them.
+    private func endSonarTest() {
+        presenceTracker = nil
+        if let wasEnabled = enabledBeforeSonarTest, !wasEnabled {
+            enabledBeforeSonarTest = nil
+            config.enabled = false          // stops listening, tone and microphone
+            return
+        }
+        enabledBeforeSonarTest = nil
         refreshSonar()
+        matchMicrophoneToNeeds()
     }
 
     private func finishSonarTest(_ result: SonarTestResult) {
@@ -816,7 +853,7 @@ final class AppState: ObservableObject {
         if !result.works { config.presence.lockWhenAway = false }
         appendLog(result.works ? "Sonar test passed (\(Int(result.separation))× difference)" : "Sonar test: didn't work on this Mac")
         restoreVolumeAfterTest()
-        refreshSonar()
+        endSonarTest()
     }
 
     private func restoreVolumeAfterTest() {

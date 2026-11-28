@@ -205,6 +205,29 @@ final class ClassifierTests: XCTestCase {
         XCTAssertEqual(ZoneClassifier.selfTestAccuracy(zones: zones) ?? 0, 1, accuracy: 0.001)
     }
 
+    func testOneTrainedAreaDoesNotClaimEveryKnock() {
+        var s = Synth()
+        let lid = UUID()
+        func knockFeatures(_ modes: [Double], count: Int, offset: Int = 0) -> [[Double]] {
+            (0..<count).compactMap { n in
+                let i = n + offset
+                let jitter = 1 + Double(i % 5 - 2) * 0.03
+                let x = s.signal(duration: 1.2, knocks: [(0.8, 0.2 + Float(i % 4) * 0.06, modes.map { $0 * jitter })])
+                return detect(x).first.map(FeatureExtractor.extract)
+            }
+        }
+        let lidModes = [1800.0, 5200], palmModes = [250.0, 900], trackpadModes = [600.0, 2400, 4000]
+        let zones = [Zone(id: lid, name: "Lid", samples: knockFeatures(lidModes, count: 6))]
+        // Knocks on the lid (new ones, not the training ones) are recognised…
+        for f in knockFeatures(lidModes, count: 4, offset: 7) {
+            XCTAssertEqual(ZoneClassifier.classify(f, zones: zones)?.zoneID, lid)
+        }
+        // …knocks elsewhere are "somewhere else", so "anywhere" rules run.
+        for f in knockFeatures(palmModes, count: 3) + knockFeatures(trackpadModes, count: 3) {
+            XCTAssertNil(ZoneClassifier.classify(f, zones: zones))
+        }
+    }
+
     func testIgnoresSamplesOfDifferentDimension() {
         let zone = Zone(name: "Old mic", samples: [[1, 2, 3]])
         XCTAssertNil(ZoneClassifier.classify([1, 2, 3, 4], zones: [zone]))
