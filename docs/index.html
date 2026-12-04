@@ -64,9 +64,37 @@
     @media (max-width: 760px) { .navlinks a:not(.btn) { display: none; } }
 
     /* Hero */
-    .hero { position: relative; text-align: center; padding: 88px 0 40px; overflow: hidden; }
-    .hero::before { content: ""; position: absolute; inset: -20% -10% auto; height: 620px; z-index: -1;
-      background: radial-gradient(50% 50% at 50% 40%, var(--glow) 0%, transparent 70%); opacity: .55; }
+    .hero { position: relative; text-align: center; padding: 72px 0 56px; overflow: hidden; isolation: isolate;
+            cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .hero a, .hero .demo { cursor: auto; }
+    .hero a { cursor: pointer; }
+
+    /* Fabric: an interactive silk surface behind the hero. Click it like a knock. */
+    #fabric { position: absolute; inset: -18px; width: calc(100% + 36px); height: calc(100% + 36px); z-index: -2;
+              display: block; filter: blur(5px); }
+    .veil { position: absolute; inset: 0; z-index: -1; pointer-events: none;
+            background:
+              radial-gradient(ellipse 44% 46% at 50% 44%, color-mix(in srgb, var(--bg) 62%, transparent) 0%, transparent 74%),
+              linear-gradient(to bottom, transparent 70%, var(--bg) 100%); }
+    .fabric-hint { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 26px; padding: 7px 14px;
+                   border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--text);
+                   background: color-mix(in srgb, var(--card) 70%, transparent); border: 1px solid var(--line);
+                   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: var(--shadow);
+                   transition: opacity .4s ease; }
+    .fabric-hint .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent);
+                        box-shadow: 0 0 0 0 var(--glow); animation: pulse 1.8s ease-out infinite; }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 var(--glow); } 100% { box-shadow: 0 0 0 12px transparent; } }
+    .knock-ring { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%;
+                  border: 2px solid var(--accent); pointer-events: none; z-index: 3; animation: knockring .7s ease-out forwards; }
+    @keyframes knockring { from { transform: scale(.4); opacity: .9; } to { transform: scale(5); opacity: 0; } }
+    .knock-pill { position: absolute; z-index: 4; transform: translate(-50%, -100%); pointer-events: none; white-space: nowrap;
+                  padding: 10px 16px; border-radius: 14px; font-size: 15px; font-weight: 600; color: var(--text);
+                  background: color-mix(in srgb, var(--card) 82%, transparent); border: 1px solid var(--line);
+                  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: var(--shadow);
+                  animation: pill 2.2s ease forwards; }
+    .knock-pill small { display: block; font-size: 12px; font-weight: 500; color: var(--muted); }
+    @keyframes pill { 0% { opacity: 0; margin-top: 6px; } 12% { opacity: 1; margin-top: -10px; }
+                      75% { opacity: 1; margin-top: -14px; } 100% { opacity: 0; margin-top: -24px; } }
     .icon-stage { position: relative; width: 180px; height: 180px; margin: 0 auto 36px; }
     .icon-stage img { position: relative; width: 180px; height: 180px; z-index: 2; animation: float 6s ease-in-out infinite;
                       filter: drop-shadow(0 24px 40px rgba(0,0,0,.25)); }
@@ -183,8 +211,11 @@
     </div>
   </nav>
 
-  <header class="hero">
+  <header class="hero" id="hero">
+    <canvas id="fabric" aria-hidden="true"></canvas>
+    <div class="veil" aria-hidden="true"></div>
     <div class="wrap">
+      <div class="fabric-hint" id="fabric-hint"><span class="dot"></span>Knock on the fabric: click it twice</div>
       <div class="icon-stage" aria-hidden="true">
         <span class="ring"></span><span class="ring"></span><span class="ring"></span><span class="ring"></span>
         <img src="assets/icon.png" alt="">
@@ -325,8 +356,9 @@
     const knockEl = document.getElementById("demo-knock");
     const actionEl = document.getElementById("demo-action");
     const base = document.querySelector(".base");
-    let i = 0;
+    let i = 0, userKnocked = false;
     function play() {
+      if (userKnocked) return;
       const [knock, action, spots] = examples[i % examples.length];
       actionEl.style.opacity = 0;
       spots.forEach((left, n) => setTimeout(() => {
@@ -338,6 +370,166 @@
       i++;
     }
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) { play(); setInterval(play, 3200); }
+
+    // ---------------------------------------------------------------------------------------------
+    // Fabric: a silk sheet simulated as a height field (slow drifting folds + a ripple wave equation),
+    // shaded per cell into a small image and smoothly scaled up. Clicking it is a knock.
+    (() => {
+      const hero = document.getElementById("hero");
+      const canvas = document.getElementById("fabric");
+      const ctx = canvas.getContext("2d");
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const dark = window.matchMedia("(prefers-color-scheme: dark)");
+      let W = 0, H = 0;                      // simulation grid
+      let cur, prev, fold, img, buf, bctx;
+      let palette;
+
+      function setPalette() {
+        palette = dark.matches
+          ? { lo: [4, 5, 10], mid: [14, 17, 40], hi: [46, 58, 138], spec: [130, 150, 235], relief: 0.6 }
+          : { lo: [150, 170, 220], mid: [212, 222, 248], hi: [252, 252, 255], spec: [255, 255, 255], relief: 0.85 };
+      }
+      setPalette();
+      dark.addEventListener?.("change", () => { setPalette(); if (reduceMotion) frame(0); });
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        // The canvas is blurred, so it needn't be drawn at full resolution.
+        canvas.width = Math.round(rect.width * 0.75);
+        canvas.height = Math.round(rect.height * 0.75);
+        const cols = rect.width > 900 ? 170 : rect.width > 600 ? 130 : 90;
+        W = cols; H = Math.max(40, Math.round(cols * rect.height / rect.width));
+        cur = new Float32Array(W * H); prev = new Float32Array(W * H); fold = new Float32Array(W * H);
+        buf = document.createElement("canvas"); buf.width = W; buf.height = H;
+        bctx = buf.getContext("2d"); img = bctx.createImageData(W, H);
+        if (reduceMotion) frame(0);
+      }
+
+      // (clientX, clientY) → ripple on the grid (the canvas is slightly larger than the hero).
+      function impulseAt(clientX, clientY, strength, radius) {
+        const c = canvas.getBoundingClientRect();
+        impulse((clientX - c.left) / c.width, (clientY - c.top) / c.height, strength, radius);
+      }
+
+      function impulse(px, py, strength, radius) {
+        const cx = px * W, cy = py * H;
+        const r = Math.max(2, radius);
+        for (let y = Math.max(1, Math.floor(cy - r * 2)); y < Math.min(H - 1, cy + r * 2); y++) {
+          for (let x = Math.max(1, Math.floor(cx - r * 2)); x < Math.min(W - 1, cx + r * 2); x++) {
+            const d2 = ((x - cx) ** 2 + (y - cy) ** 2) / (r * r);
+            cur[y * W + x] -= strength * Math.exp(-d2);
+          }
+        }
+      }
+
+      function step() {
+        // Classic ripple: new = (neighbours / 2) - previous, damped.
+        for (let y = 1; y < H - 1; y++) {
+          for (let x = 1; x < W - 1; x++) {
+            const i = y * W + x;
+            prev[i] = ((cur[i - 1] + cur[i + 1] + cur[i - W] + cur[i + W]) * 0.5 - prev[i]) * 0.985;
+          }
+        }
+        const t = prev; prev = cur; cur = t;
+      }
+
+      // Large, slowly drifting folds, like silk in a light breeze.
+      function folds(x, y, t) {
+        return 3.2 * Math.sin(x * 0.045 + y * 0.02 + t * 0.35)
+             + 2.0 * Math.sin(x * 0.018 - y * 0.06 + t * 0.22 + 1.7)
+             + 1.1 * Math.sin((x + y) * 0.09 - t * 0.5);
+      }
+
+      const L = (() => { const v = [-0.45, -0.65, 0.62]; const n = Math.hypot(...v); return v.map(c => c / n); })();
+      const Hv = (() => { const v = [L[0], L[1], L[2] + 1]; const n = Math.hypot(...v); return v.map(c => c / n); })();
+
+      function frame(ms) {
+        const t = ms / 1000;
+        const d = img.data, p = palette;
+        for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) fold[i] = folds(x, y, t);
+        let k = 0;
+        for (let y = 0; y < H; y++) {
+          for (let x = 0; x < W; x++) {
+            const i = y * W + x;
+            const xl = x > 0 ? i - 1 : i, xr = x < W - 1 ? i + 1 : i;
+            const yu = y > 0 ? i - W : i, yd = y < H - 1 ? i + W : i;
+            // Height gradient: drifting folds + knock ripples.
+            const gx = (fold[xr] - fold[xl]) * 0.5 + (cur[xr] - cur[xl]) * 1.3;
+            const gy = (fold[yd] - fold[yu]) * 0.5 + (cur[yd] - cur[yu]) * 1.3;
+            let nx = -gx * p.relief, ny = -gy * p.relief, nz = 1;
+            const inv = 1 / Math.hypot(nx, ny, nz); nx *= inv; ny *= inv; nz *= inv;
+            const diff = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
+            const spec = Math.pow(Math.max(0, nx * Hv[0] + ny * Hv[1] + nz * Hv[2]), 38) * 0.85;
+            const sheen = Math.pow(1 - nz, 1.5) * 0.6;            // silk catches light at grazing angles
+            const a = Math.min(1, diff * 1.1);
+            const lo = a < 0.5 ? p.lo : p.mid, hi = a < 0.5 ? p.mid : p.hi, f = a < 0.5 ? a * 2 : (a - 0.5) * 2;
+            const s = Math.min(1, spec + sheen * 0.35);
+            d[k]     = (lo[0] + (hi[0] - lo[0]) * f) * (1 - s) + p.spec[0] * s;
+            d[k + 1] = (lo[1] + (hi[1] - lo[1]) * f) * (1 - s) + p.spec[1] * s;
+            d[k + 2] = (lo[2] + (hi[2] - lo[2]) * f) * (1 - s) + p.spec[2] * s;
+            d[k + 3] = 255;
+            k += 4;
+          }
+        }
+        bctx.putImageData(img, 0, 0);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(buf, 0, 0, canvas.width, canvas.height);
+      }
+
+      let running = !reduceMotion, visible = true;
+      function loop(ms) {
+        if (!running) return;
+        if (visible) { step(); step(); frame(ms); }
+        requestAnimationFrame(loop);
+      }
+
+      // Knocks: click / tap the fabric. Count quick clicks like the app counts knocks.
+      const actions = { 1: ["1 knock", "Try twice, quickly"], 2: ["2 knocks", "▶︎ Play / Pause"],
+                        3: ["3 knocks", "Mission Control"], 4: ["4 knocks", "🔒 Lock Screen"] };
+      let count = 0, timer = null, lastX = 0, lastY = 0;
+      const hint = document.getElementById("fabric-hint");
+      hero.addEventListener("pointerdown", (e) => {
+        if (e.target.closest("a, button, .demo")) return;
+        const r = hero.getBoundingClientRect();
+        const x = e.clientX - r.left, y = e.clientY - r.top;
+        impulseAt(e.clientX, e.clientY, 9, W / 38);
+        if (reduceMotion) frame(performance.now());
+        const ring = document.createElement("span");
+        ring.className = "knock-ring"; ring.style.left = x + "px"; ring.style.top = y + "px";
+        hero.appendChild(ring); setTimeout(() => ring.remove(), 750);
+        count = Math.min(count + 1, 4); lastX = x; lastY = y;
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          const [knocks, action] = actions[count];
+          const pill = document.createElement("div");
+          pill.className = "knock-pill"; pill.style.left = lastX + "px"; pill.style.top = (lastY - 14) + "px";
+          pill.innerHTML = `<small>${knocks}</small>${action}`;
+          hero.appendChild(pill); setTimeout(() => pill.remove(), 2300);
+          if (count >= 2) {
+            userKnocked = true;
+            knockEl.textContent = count === 2 ? "knock knock" : count === 3 ? "knock knock knock" : "knock knock knock knock";
+            actionEl.textContent = action; actionEl.style.opacity = 1;
+            if (hint) hint.style.opacity = 0;
+          }
+          count = 0;
+        }, 450);
+      });
+      // A finger dragged across silk leaves a soft wake.
+      let lastMove = 0;
+      hero.addEventListener("pointermove", (e) => {
+        if (reduceMotion || e.pointerType === "touch") return;
+        const now = performance.now();
+        if (now - lastMove < 40) return;
+        lastMove = now;
+        impulseAt(e.clientX, e.clientY, 0.9, W / 60);
+      });
+
+      new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }).observe(hero);
+      window.addEventListener("resize", resize);
+      resize();
+      if (running) requestAnimationFrame(loop); else frame(0);
+    })();
   </script>
 </body>
 </html>
