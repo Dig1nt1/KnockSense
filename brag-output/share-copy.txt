@@ -1,0 +1,3 @@
+Knock twice on your MacBook and the music plays. Three knocks for Mission Control, four to lock the screen. KnockSense is a free menu-bar app that turns knocks into shortcuts, and nothing is ever recorded.
+
+https://dig1nt1.github.io/KnockSense/

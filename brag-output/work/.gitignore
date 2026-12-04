@@ -1,0 +1,9 @@
+# Rebuildable scratch output (node render.js / stills.js / python3 music.py)
+stills/
+contact*.png
+audio.png
+v*.jpg
+f0.png
+poster.png
+video-raw.mp4
+audio.wav

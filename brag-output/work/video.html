@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KnockSense brag</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+  :root {
+    --rh: 24px; --cw: 95px;
+    --bg: #f5f5f5; --bar: #e7e7e7; --sheet: #f0f0f0; --cell: #fafafa; --paper: #ffffff;
+    --line: #e1e1e1; --line-2: #c9c9c9; --head: #f0f0f0; --head-on: #d9dfe9;
+    --text: #141414; --muted: #6b6b6b; --faint: #9a9a9a; --ink: #111111;
+    --accent: #1f6feb; --accent-soft: rgba(31,111,235,.12); --sel: #e5372b;
+    --ui: "Geist", system-ui, sans-serif; --mono: "Geist Mono", "DejaVu Sans Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1280px; height: 720px; overflow: hidden; background: var(--bg); color: var(--text);
+               font-family: var(--ui); font-size: 14px; -webkit-font-smoothing: antialiased; }
+  .app { display: flex; flex-direction: column; width: 1280px; height: 720px; }
+
+  .titlebar { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 14px; flex: none; }
+  .titlebar img { width: 34px; height: 34px; border-radius: 9px; }
+  .doc { flex: 1; min-width: 0; }
+  .doc-top { display: flex; align-items: baseline; gap: 9px; }
+  .doc-name { font-size: 17px; font-weight: 500; letter-spacing: -.01em; }
+  .star { color: var(--muted); font-size: 13px; }
+  .saved { color: var(--muted); font-size: 12px; }
+  .menus { display: flex; gap: 14px; margin-top: 1px; font-size: 13px; }
+  .download { display: inline-flex; align-items: center; gap: 7px; background: var(--ink); color: #fff; font-weight: 600; font-size: 13px;
+              padding: 8px 16px; border-radius: 999px; }
+  .download svg { width: 14px; height: 14px; }
+
+  .toolbar { display: flex; align-items: center; gap: 4px; margin: 0 8px; height: 36px; padding: 0 12px; background: var(--bar);
+             border-radius: 18px; color: var(--muted); font-size: 12.5px; flex: none; white-space: nowrap; }
+  .toolbar .t { padding: 3px 8px; }
+  .toolbar .sep { width: 1px; height: 18px; background: var(--line-2); margin: 0 5px; }
+  .listen { display: inline-flex; align-items: center; gap: 8px; color: var(--text); font-weight: 500; padding: 3px 9px; }
+  .live { position: relative; width: 8px; height: 8px; border-radius: 50%; background: #20b55a; }
+  .live i { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 0 rgba(32,181,90,.6); }
+
+  .fxbar { display: flex; height: 28px; margin-top: 6px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 12.5px; flex: none; }
+  .ref { width: 80px; padding: 0 10px; display: flex; align-items: center; border-right: 1px solid var(--line); font-family: var(--mono); }
+  .fx { width: 34px; display: grid; place-items: center; color: var(--faint); font-style: italic; font-family: Georgia, serif; border-right: 1px solid var(--line); }
+  .formula { flex: 1; padding: 0 12px; line-height: 26px; font-family: var(--mono); white-space: pre; overflow: hidden; }
+  .formula b { color: var(--accent); font-weight: 600; }
+  .caret { display: inline-block; width: 1px; height: 14px; background: var(--text); vertical-align: -2px; margin-left: 1px; }
+
+  .sheet { flex: 1; display: grid; grid-template-columns: 40px 1fr; grid-template-rows: 22px 1fr; background: var(--sheet); min-height: 0; overflow: hidden; }
+  .corner { background: var(--head); border-right: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); }
+  .colheads { display: grid; grid-template-columns: repeat(13, 1fr); background: var(--head); border-bottom: 1px solid var(--line-2); }
+  .colheads span { display: grid; place-items: center; font-size: 11px; color: var(--muted); border-right: 1px solid var(--line); }
+  .rowheads { background: var(--head); border-right: 1px solid var(--line-2); overflow: hidden; }
+  .rowheads span { display: grid; place-items: center; height: var(--rh); font-size: 11px; color: var(--muted); border-bottom: 1px solid var(--line); }
+  .on { background: var(--head-on) !important; color: var(--text) !important; font-weight: 600; }
+  .cells { position: relative; overflow: hidden;
+           background-image: linear-gradient(to right, var(--line) 1px, transparent 1px), linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+           background-size: var(--cw) var(--rh); background-position: -1px -1px; }
+  #ripple { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #sel { position: absolute; z-index: 30; border: 2px solid var(--sel); }
+  #sel::after { content: ""; position: absolute; right: -4px; bottom: -4px; width: 6px; height: 6px; background: var(--sel); border: 1px solid var(--sheet); }
+
+  .tabs { display: flex; align-items: center; height: 40px; border-top: 1px solid var(--line); padding: 0 8px; gap: 2px; flex: none; }
+  .tabs .icon { width: 30px; text-align: center; color: var(--muted); font-size: 16px; }
+  .tab { padding: 7px 13px; border-radius: 6px; color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .tab::after { content: " ▾"; font-size: 9px; opacity: .6; }
+  .tab.active { background: var(--bar); color: var(--text); font-weight: 600; }
+  .tabs .meta { margin-left: auto; color: var(--muted); font-size: 12px; padding-right: 6px; }
+
+  /* Content layers */
+  .scene { position: absolute; inset: 0; z-index: 5; display: none; }
+  .abs { position: absolute; }
+  .tag { font-family: var(--mono); font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); line-height: var(--rh); }
+  .h { font-family: var(--ui); font-weight: 600; letter-spacing: -.035em; margin: 0; white-space: nowrap; }
+  .muted { color: var(--muted); }
+  .mono { font-family: var(--mono); }
+  .mark-k { fill: var(--ink); } .mark-dots { fill: var(--accent); }
+
+  #h1 { position: absolute; z-index: 6; transform-origin: 0 0; font-size: 64px; line-height: 72px; }
+
+  .cellbtn { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px; font-family: var(--mono); font-size: 14px;
+             background: var(--ink); color: #fff; font-weight: 600; }
+  .cellbtn svg { width: 15px; height: 15px; }
+  .cellbtn.ghost { background: var(--paper); color: var(--text); font-weight: 400; box-shadow: inset 0 0 0 1px var(--line-2); }
+
+  .screen { color: #f2f2f2; overflow: hidden; background: radial-gradient(120% 90% at 50% 0%, #22252f 0%, #0e0f13 70%);
+            box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 14px 40px rgba(0,0,0,.14); }
+  .screen .top { position: absolute; left: 18px; right: 18px; top: 16px; display: flex; justify-content: space-between; align-items: center;
+                 font-family: var(--mono); font-size: 13px; font-weight: 700; letter-spacing: .06em; }
+  .screen .top small { font-size: 10.5px; letter-spacing: .16em; color: #b9bcc6; display: inline-flex; align-items: center; gap: 6px; }
+  .screen .top small::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #ff4b3e; }
+  .screen .mid { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+  .dots { display: flex; gap: 13px; justify-content: center; margin-bottom: 18px; }
+  .dots i { width: 15px; height: 15px; border-radius: 50%; background: #f2f2f2; opacity: .16; }
+  .act { display: flex; align-items: center; gap: 14px; justify-content: center; font-size: 44px; font-weight: 600; letter-spacing: -.02em; }
+  .act svg { width: 36px; height: 36px; }
+  .heard { font-family: var(--mono); font-size: 13px; color: #9a9ea9; margin-top: 12px; letter-spacing: .04em; }
+  .eq { position: absolute; left: 18px; bottom: 16px; display: flex; align-items: flex-end; gap: 4px; height: 22px; }
+  .eq i { width: 4px; background: #f2f2f2; opacity: .8; border-radius: 1px; }
+  .np { position: absolute; left: 76px; bottom: 16px; font-family: var(--mono); font-size: 12px; color: #c9ccd4; }
+
+  .th { font-family: var(--mono); font-size: 12px; font-weight: 600; background: var(--head); box-shadow: inset 0 -1px 0 var(--line-2); line-height: var(--rh); padding: 0 10px; }
+  .row { position: absolute; display: flex; height: 48px; align-items: center; font-family: var(--mono); font-size: 17px; }
+  .row > div { height: 100%; display: flex; align-items: center; padding: 0 10px; gap: 10px; }
+  .row .merged { background: var(--cell); box-shadow: inset 0 0 0 1px var(--line); }
+  .pdot { width: 13px; height: 13px; border-radius: 50%; background: var(--line-2); }
+  .pdot.lit { background: var(--accent); }
+  .row svg { width: 18px; height: 18px; flex: none; }
+
+  .menubar { position: absolute; height: 30px; background: #1e1e20; color: #f2f2f2; display: flex; align-items: center; justify-content: flex-end;
+             gap: 18px; padding: 0 16px; font-size: 13px; font-weight: 500; box-shadow: 0 6px 20px rgba(0,0,0,.12); }
+  .menubar svg { height: 17px; width: auto; fill: #f2f2f2; }
+  .imgobj { position: absolute; }
+  .imgobj img { display: block; width: 100%; border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,.28); }
+  .imgobj .frame { position: absolute; inset: -5px; border: 1.5px solid var(--accent); }
+  .imgobj .frame i { position: absolute; width: 9px; height: 9px; background: #fff; border: 1.5px solid var(--accent); border-radius: 50%; }
+  .pointer { position: absolute; z-index: 40; width: 22px; height: 30px; }
+
+  .check { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 4px; background: var(--accent); color: #fff;
+           font-size: 11px; font-family: var(--ui); margin-right: 12px; vertical-align: -2px; }
+  .li { font-family: var(--mono); font-size: 15px; line-height: 32px; white-space: nowrap; }
+  .phone { background: linear-gradient(160deg, #3a3550, #1c2233 60%, #12151f); color: #fff; overflow: hidden; border-radius: 34px;
+           box-shadow: 0 0 0 8px #0d0d10, 0 24px 60px rgba(0,0,0,.25); }
+  .phone .date { text-align: center; font-size: 15px; margin-top: 34px; color: rgba(255,255,255,.85); }
+  .phone .clock { text-align: center; font-size: 76px; font-weight: 300; letter-spacing: -.02em; line-height: 1; margin-top: 4px; }
+  .notif { position: absolute; left: 14px; right: 14px; background: rgba(255,255,255,.16); border-radius: 18px; padding: 12px 13px; display: flex; gap: 11px; backdrop-filter: blur(10px); }
+  .notif img { width: 36px; height: 36px; border-radius: 9px; flex: none; }
+  .notif div { flex: 1; min-width: 0; }
+  .notif b { display: block; font-size: 14px; line-height: 19px; } .notif span { display: block; font-size: 13px; line-height: 18px; color: rgba(255,255,255,.85); }
+  .notif small { float: right; font-size: 11.5px; color: rgba(255,255,255,.6); font-weight: 400; }
+
+  .pill { position: absolute; z-index: 35; transform: translate(-50%, -100%); white-space: nowrap; font-family: var(--mono);
+          font-size: 14px; font-weight: 600; background: var(--ink); color: #fff; padding: 8px 13px; border-radius: 7px; }
+  .pill small { display: block; font-weight: 400; opacity: .7; font-size: 11.5px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="titlebar">
+    <img src="icon.png" alt="">
+    <div class="doc">
+      <div class="doc-top"><span class="doc-name">KnockSense</span><span class="star">☆</span><span class="saved">Nothing recorded · everything stays on your Mac</span></div>
+      <div class="menus"><span>Features</span><span>Knocks</span><span>Laptop Guard</span><span>Install</span><span>Privacy</span><span>Help</span></div>
+    </div>
+    <span class="download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Download</span>
+  </header>
+  <div class="toolbar">
+    <span class="t">↶</span><span class="t">↷</span><span class="sep"></span><span class="t">100%</span><span class="sep"></span>
+    <span class="t">Geist Mono ▾</span><span class="t"><b>B</b></span><span class="t"><i>I</i></span><span class="sep"></span>
+    <span class="listen"><span class="live"><i id="livering"></i></span>Listening for knocks</span>
+  </div>
+  <div class="fxbar"><div class="ref" id="ref">A1</div><div class="fx">fx</div><div class="formula" id="formula"></div></div>
+
+  <main class="sheet">
+    <div class="corner"></div>
+    <div class="colheads" id="colheads"></div>
+    <div class="rowheads" id="rowheads"></div>
+    <div class="cells" id="cells">
+      <canvas id="ripple"></canvas>
+      <div id="sel"></div>
+
+      <!-- shared headline: hook -> hero -->
+      <h1 class="h" id="h1">Knock on your Mac.</h1>
+      <div class="pill" id="pill1">knock<small>1× knock · try twice</small></div>
+      <div class="pill" id="pill2">Play / Pause<small>2× knocks</small></div>
+
+      <!-- S2 hero -->
+      <section class="scene" id="s2">
+        <svg class="abs" id="s2mark" viewBox="40 24 176 210"><g transform="translate(11.20 0)"><path class="mark-k" d="M48 52.0A20.0 20.0 0 0 1 88 52.0V204.0A20.0 20.0 0 0 1 48 204.0ZM53.86 129.31L145.31 37.86A20.0 20.0 0 0 1 173.59 66.14L82.14 157.59Z"/><path class="mark-dots" d="M100.00 163.40A23 23 0 1 0 146.00 163.40A23 23 0 1 0 100.00 163.40ZM139.60 203.00A23 23 0 1 0 185.60 203.00A23 23 0 1 0 139.60 203.00Z"/></g></svg>
+        <div class="abs h muted" id="s2sub" style="font-size:52px;line-height:48px">It does the rest.</div>
+        <p class="abs mono" id="s2lede" style="margin:0;font-size:14px;line-height:24px;white-space:normal">KnockSense turns knocks on your MacBook into actions.<br>Free · macOS 13 or later · Apple Silicon</p>
+        <div class="abs" id="s2cta" style="display:flex">
+          <span class="cellbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Download for Mac</span>
+          <span class="cellbtn ghost">View on GitHub ↗</span>
+        </div>
+        <div class="abs screen" id="s2screen">
+          <div class="top"><span>KNOCK → ACTION</span><small>LIVE</small></div>
+          <div class="mid"><div>
+            <div class="dots"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i></div>
+            <div class="act"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4l14 8-14 8z"/></svg>Play / Pause</div>
+            <div class="heard">knock knock</div>
+          </div></div>
+          <div class="eq" id="eq"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="np">now playing</div>
+        </div>
+      </section>
+
+      <!-- S3 knocks table -->
+      <section class="scene" id="s3">
+        <div class="abs tag" id="s3tag">Knock patterns</div>
+        <div class="abs h" id="s3title" style="font-size:36px;line-height:48px">Count the knocks. Pick the action.</div>
+        <div class="abs mono muted" id="s3sub" style="font-size:13.5px;line-height:24px">These are examples. Set your own in Settings → Actions.</div>
+        <div class="abs" id="s3head" style="display:flex"></div>
+        <div id="s3rows"></div>
+      </section>
+
+      <!-- S4 menu bar -->
+      <section class="scene" id="s4">
+        <div class="abs tag" id="s4tag">Menu bar</div>
+        <div class="abs h" id="s4title" style="font-size:46px;line-height:48px">Lives in your<br>menu bar.</div>
+        <div class="abs h muted" id="s4sub" style="font-size:26px;line-height:36px;font-weight:500;letter-spacing:-.02em">Learns your knock.<br>Ignores the door.</div>
+        <div class="menubar" id="menubar">
+          <svg id="mbk" viewBox="36 30 196 196"><path id="mbkpath" d=""/></svg>
+          <svg viewBox="0 0 24 24"><path d="M12 18.5a1.6 1.6 0 1 1 0 3.2 1.6 1.6 0 0 1 0-3.2zm0-5.2c2 0 3.8.8 5.1 2.1l-1.5 1.5A5.1 5.1 0 0 0 12 15.4c-1.4 0-2.7.6-3.6 1.5l-1.5-1.5A7.2 7.2 0 0 1 12 13.3zm0-5.1c3.4 0 6.5 1.4 8.7 3.6l-1.5 1.5A10.2 10.2 0 0 0 12 10.3c-2.8 0-5.4 1.1-7.2 3l-1.5-1.5A12.3 12.3 0 0 1 12 8.2z"/></svg>
+          <svg viewBox="0 0 30 14"><rect x="1" y="1.5" width="24" height="11" rx="3" fill="none" stroke="#f2f2f2" stroke-width="1.2"/><rect x="3" y="3.5" width="17" height="7" rx="1.5"/><rect x="26.5" y="5" width="2" height="4" rx="1"/></svg>
+          <span>Thu 9:41</span>
+        </div>
+        <div class="imgobj" id="menuimg"><img src="menu@2x.png" alt=""><div class="frame"><i style="left:-5px;top:-5px"></i><i style="right:-5px;top:-5px"></i><i style="left:-5px;bottom:-5px"></i><i style="right:-5px;bottom:-5px"></i><i style="left:calc(50% - 4.5px);top:-5px"></i><i style="left:calc(50% - 4.5px);bottom:-5px"></i><i style="left:-5px;top:calc(50% - 4.5px)"></i><i style="right:-5px;top:calc(50% - 4.5px)"></i></div></div>
+        <svg class="pointer" id="pointer" viewBox="0 0 22 30"><path d="M2 2v22l6-5.5 4 9 4-1.8-4-8.7h8z" fill="#111" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      </section>
+
+      <!-- S5 laptop guard -->
+      <section class="scene" id="s5">
+        <div class="abs tag" id="s5tag">Laptop Guard</div>
+        <div class="abs h" id="s5title" style="font-size:46px;line-height:48px">Leave your Mac.<br>Keep an eye on it.</div>
+        <div class="abs" id="s5list">
+          <div class="li"><span class="check">✓</span><b>Instant photo</b> of whoever reached for it</div>
+          <div class="li"><span class="check">✓</span><b>Loud siren</b> through the Mac's own speakers</div>
+          <div class="li"><span class="check">✓</span><b>Alert on your iPhone</b>, with the photo</div>
+          <div class="li"><span class="check">✓</span><b>Disarm with Touch ID</b></div>
+        </div>
+        <div class="abs phone" id="phone">
+          <div class="date">Thursday 4 December</div>
+          <div class="clock">9:41</div>
+          <div class="notif" id="n1"><img src="icon.png" alt=""><div><b>Laptop Guard <small>now</small></b><span>Someone used the keyboard or trackpad. The alarm is sounding on your Mac.</span></div></div>
+          <div class="notif" id="n2"><img src="icon.png" alt=""><div><b>KnockSense <small>2m ago</small></b><span>Double knock → Play / Pause</span></div></div>
+        </div>
+      </section>
+
+      <!-- S6 outro -->
+      <section class="scene" id="s6">
+        <svg class="abs" id="s6mark" viewBox="40 24 176 210"><g transform="translate(11.20 0)"><path class="mark-k" d="M48 52.0A20.0 20.0 0 0 1 88 52.0V204.0A20.0 20.0 0 0 1 48 204.0ZM53.86 129.31L145.31 37.86A20.0 20.0 0 0 1 173.59 66.14L82.14 157.59Z"/><path class="mark-dots" id="s6dots" d="M100.00 163.40A23 23 0 1 0 146.00 163.40A23 23 0 1 0 100.00 163.40ZM139.60 203.00A23 23 0 1 0 185.60 203.00A23 23 0 1 0 139.60 203.00Z"/></g></svg>
+        <div class="abs h" id="s6name" style="font-size:66px;line-height:72px;text-align:center">KnockSense</div>
+        <div class="abs h muted" id="s6tag" style="font-size:26px;line-height:36px;font-weight:500;letter-spacing:-.02em;text-align:center">Knock on your Mac. It does the rest.</div>
+        <div class="abs" id="s6cta" style="display:flex;align-items:center;gap:18px">
+          <span class="cellbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Download for Mac</span>
+          <span class="mono muted" style="font-size:15px">Free · dig1nt1.github.io/KnockSense</span>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <nav class="tabs">
+    <span class="icon">＋</span><span class="icon">≡</span>
+    <span class="tab" data-i="0">KnockSense</span><span class="tab" data-i="1">Knocks</span><span class="tab" data-i="2">Menu bar</span>
+    <span class="tab" data-i="3">Laptop Guard</span><span class="tab" data-i="4">Install</span><span class="tab" data-i="5">Help</span>
+    <span class="meta">Free · macOS 13+</span>
+  </nav>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const cells = $('cells');
+  const RH = 24, NC = 13;
+  const W = cells.clientWidth, H = cells.clientHeight, CW = W / NC;
+  document.documentElement.style.setProperty('--cw', CW + 'px');
+  const letters = i => String.fromCharCode(65 + i);
+  $('colheads').innerHTML = Array.from({ length: NC }, (_, i) => `<span>${letters(i)}</span>`).join('');
+  const NR = Math.ceil(H / RH) + 1;
+  $('rowheads').innerHTML = Array.from({ length: NR }, (_, i) => `<span>${i + 1}</span>`).join('');
+  const colEls = [...$('colheads').children], rowEls = [...$('rowheads').children];
+  const tabs = [...document.querySelectorAll('.tab')];
+
+  // ---- timing (96 BPM: beat = 0.625 s) ----
+  const B = 0.625;
+  const S = [0, 5 * B, 10 * B, 17 * B, 22 * B, 27 * B, 32 * B]; // scene starts; ends at 20 s
+  const ROWS = [12 * B, 13 * B, 14 * B, 15 * B];                  // table rows land
+  const TICK = B / 4;
+  const KN = [                                                     // ripples [time, x, y, strength]
+    [1 * B, 0, 0, .8], [2 * B, 0, 0, 1.25],
+    [S[1], 0, 0, .55], [S[2], 0, 0, .55], [S[3], 0, 0, .55], [S[4], 0, 0, .55],
+    [S[5], 0, 0, .9], [S[5] + B / 2, 0, 0, 1.0], [28 * B, 0, 0, 1.5],
+  ];
+
+  // ---- helpers ----
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const eo = x => 1 - Math.pow(1 - x, 3);
+  const eio = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  const back = x => { const c = 1.7; x = x - 1; return 1 + (c + 1) * x * x * x + c * x * x; };
+  const p = (t, a, d) => clamp((t - a) / d);
+  const place = (el, x, y, w, h) => { el.style.left = x + 'px'; el.style.top = y + 'px'; if (w != null) el.style.width = w + 'px'; if (h != null) el.style.height = h + 'px'; };
+  function enter(el, t, start, { dy = 12, dx = 0, dur = .38, out = null, outDur = .16 } = {}) {
+    const a = eo(p(t, start, dur));
+    let o = a;
+    if (out != null) o *= 1 - p(t, out - outDur, outDur);
+    el.style.opacity = o.toFixed(3);
+    el.style.transform = `translate(${(dx * (1 - a)).toFixed(2)}px, ${(dy * (1 - a)).toFixed(2)}px)`;
+  }
+  function showScene(el, t, a, b) { el.style.display = t >= a - .001 && t < b ? 'block' : 'none'; }
+
+  // ---- static layout ----
+  const X = c => c * CW, Y = r => r * RH;
+  // S1/S2 headline
+  const h1 = $('h1');
+  // S2
+  place($('s2mark'), X(1) + 4, Y(1), null, 96); $('s2mark').style.height = '96px';
+  place($('s2sub'), X(1) + 9, Y(8));
+  place($('s2lede'), X(1) + 9, Y(11), X(5));
+  place($('s2cta'), X(1), Y(14));
+  place($('s2screen'), X(7), Y(1), X(6) - 2, Y(16));
+  // S3
+  place($('s3tag'), X(1) + 9, Y(1)); place($('s3title'), X(1) + 9, Y(2)); place($('s3sub'), X(1) + 9, Y(4));
+  const COLS = [[1, 2, 'Knocks'], [3, 3, 'Pattern'], [6, 4, 'Action'], [10, 3, 'Formula']];
+  const head = $('s3head'); place(head, X(1), Y(6));
+  head.innerHTML = COLS.map(([c, s, n]) => `<div class="th" style="width:${X(s)}px">${n}</div>`).join('');
+  const ICON = {
+    play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4l14 8-14 8z"/></svg>',
+    mc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="8" height="7" rx="1"/><rect x="13" y="4" width="8" height="7" rx="1"/><rect x="3" y="13" width="8" height="7" rx="1"/><rect x="13" y="13" width="8" height="7" rx="1"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+    shot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><circle cx="12" cy="12" r="3"/></svg>',
+  };
+  const DATA = [
+    ['2', 2, '', ICON.play, 'Play / Pause', '=KNOCK(2)'],
+    ['3', 3, '', ICON.mc, 'Mission Control', '=KNOCK(3)'],
+    ['4', 4, '', ICON.lock, 'Lock Screen', '=KNOCK(4)'],
+    ['2 · lid', 2, ' on the lid', ICON.shot, 'Screenshot', '=KNOCK(2, "lid")'],
+  ];
+  const rowsEl = $('s3rows');
+  rowsEl.innerHTML = DATA.map(([k, n, extra, ic, act, f]) => `<div class="row">
+    <div style="width:${X(2)}px">${k}</div>
+    <div style="width:${X(3)}px">${'<i class="pdot"></i>'.repeat(n)}<span class="muted" style="font-size:14px">${extra}</span></div>
+    <div class="merged" style="width:${X(4)}px">${ic}${act}</div>
+    <div class="muted" style="width:${X(3)}px">${f}</div></div>`).join('');
+  const rowEls3 = [...rowsEl.children];
+  rowEls3.forEach((r, i) => place(r, X(1), Y(7 + i * 2)));
+  // S4
+  place($('s4tag'), X(1) + 9, Y(5)); place($('s4title'), X(1) + 9, Y(6)); place($('s4sub'), X(1) + 9, Y(11));
+  const mbX = X(6), mbW = W - X(6) - 18; place($('menubar'), mbX, 14, mbW);
+  // menu-bar K: small cut geometry
+  $('mbkpath').setAttribute('d', 'M48 56A24 24 0 0 1 96 56V200A24 24 0 0 1 48 200ZM55.03 134.97L150.97 39.03A24 24 0 0 1 184.91 72.97L88.97 168.91ZM133 154.04A26 26 0 1 0 185 154.04A26 26 0 1 0 133 154.04ZM178.96 200A26 26 0 1 0 230.96 200A26 26 0 1 0 178.96 200Z');
+  const MENU_W = 300, MENU_H = MENU_W * 493 / 320;
+  // S5
+  place($('s5tag'), X(1) + 9, Y(2)); place($('s5title'), X(1) + 9, Y(3)); place($('s5list'), X(1) + 9, Y(8) + 4);
+  const PH = { x: X(8.6), y: Y(1), w: X(3.7), h: Y(20.5) };
+  place($('phone'), PH.x, PH.y, PH.w, PH.h);
+  // S6
+  const cx = W / 2;
+  $('s6mark').style.height = '132px';
+
+  // ---- ripple canvas ----
+  const cv = $('ripple'), ctx = cv.getContext('2d');
+  const DPR = 1.5;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+
+  // knock positions are resolved per scene (sel cell or a meaningful object)
+  function knockXY(i) {
+    const k = KN[i];
+    if (i <= 1) return [X(7.5), Y(5.5)];
+    if (k[0] === S[1]) return [X(10), Y(9)];
+    if (k[0] === S[2]) return [X(4), Y(3)];
+    if (k[0] === S[3]) return [mbX + 30, 28];
+    if (k[0] === S[4]) return [PH.x + PH.w / 2, Y(6)];
+    return [cx, Y(6)];
+  }
+  const ROWKN = ROWS.map((t0, i) => [t0, X(4.5), Y(8 + i * 2), .4]);
+
+  function drawRipple(t) {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    const act = [];
+    KN.forEach((k, i) => { if (t >= k[0] && t - k[0] < 1.6) { const [x, y] = knockXY(i); act.push([k[0], x, y, k[3]]); } });
+    ROWKN.forEach(k => { if (t >= k[0] && t - k[0] < 1.6) act.push(k); });
+    if (!act.length) return;
+    const nr = Math.ceil(H / RH);
+    for (let r = 0; r < nr; r++) {
+      const cy = r * RH + RH / 2;
+      for (let c = 0; c < NC; c++) {
+        const cxx = c * CW + CW / 2;
+        let a = 0;
+        for (const [t0, x, y, s] of act) {
+          const dt = t - t0;
+          const d = Math.hypot((cxx - x) * 0.5, cy - y);
+          a += Math.exp(-Math.pow((d - dt * 520) / 30, 2)) * Math.max(0, 1 - dt / 1.6) * .42 * s;
+        }
+        if (a > .015) { ctx.fillStyle = `rgba(31,111,235,${Math.min(a, .55).toFixed(3)})`; ctx.fillRect(c * CW, r * RH, CW - 1, RH - 1); }
+      }
+    }
+  }
+
+  // ---- selection + headers ----
+  const sel = $('sel'), ref = $('ref');
+  function selAt(t) {
+    // [time, col, row, spanRows]
+    const K = [[0, 7, 5, 1], [S[1], 1, 17, 1], [S[2], 1, 6, 1]];
+    ROWS.forEach((t0, i) => K.push([t0, 6, 7 + i * 2, 2]));
+    K.push([S[3], 1, 15, 1], [S[4], 1, 15, 1], [S[5], 6, 17, 1]);
+    let cur = K[0], prev = K[0];
+    for (const k of K) if (t >= k[0]) { prev = cur; cur = k; }
+    const a = eio(p(t, cur[0], .14));
+    const lerp = (u, v) => u + (v - u) * a;
+    const c = lerp(prev[1], cur[1]), r = lerp(prev[2], cur[2]), s = lerp(prev[3], cur[3]);
+    place(sel, X(c) - 1, Y(r) - 1, CW + 1, RH * s + 1);
+    const ci = Math.round(cur[1]), ri = Math.round(cur[2]);
+    ref.textContent = letters(ci) + (ri + 1);
+    colEls.forEach((e, i) => e.classList.toggle('on', i === ci));
+    rowEls.forEach((e, i) => e.classList.toggle('on', i >= ri && i < ri + cur[3]));
+  }
+
+  // ---- formula bar ----
+  const FX = [
+    [0, ''], [1 * B, '=KNOCK(<b>1</b>)'], [2 * B, '=KNOCK(<b>2</b>) → Play / Pause'],
+    [S[1], '=HEADLINE("It does the rest.")'],
+    [S[2], '=SHEET("Knocks")'],
+    [ROWS[0], '=KNOCK(<b>2</b>) → Play / Pause'], [ROWS[1], '=KNOCK(<b>3</b>) → Mission Control'],
+    [ROWS[2], '=KNOCK(<b>4</b>) → Lock Screen'], [ROWS[3], '=KNOCK(<b>2</b>, "lid") → Screenshot'],
+    [S[3], '=MENUBAR("KnockSense")'], [S[3] + 3 * B / 2, '=TEACH("my knock")'],
+    [S[4], '=GUARD("armed")'], [S[4] + B, '=ALERT("iPhone")'],
+    [S[5], '=KNOCK(<b>2</b>) → Download'], [28 * B, '=KNOCKSENSE()'],
+  ];
+  const formula = $('formula');
+  function fxAt(t) {
+    let cur = FX[0];
+    for (const f of FX) if (t >= f[0]) cur = f;
+    const plain = cur[1].replace(/<[^>]+>/g, '');
+    const n = Math.floor(clamp((t - cur[0]) / Math.max(.18, plain.length * .012)) * plain.length);
+    // reveal n plain chars while keeping <b> tags
+    let out = '', seen = 0, i = 0, html = cur[1];
+    while (i < html.length && seen < n) {
+      if (html[i] === '<') { const j = html.indexOf('>', i); out += html.slice(i, j + 1); i = j + 1; continue; }
+      out += html[i]; i++; seen++;
+    }
+    if (out.includes('<b>') && !out.includes('</b>', out.lastIndexOf('<b>'))) out += '</b>';
+    const blink = (t % 1) < .55;
+    formula.innerHTML = out + (n < plain.length || blink ? '<span class="caret"></span>' : '');
+  }
+
+  // ---- tabs ----
+  function tabsAt(t) {
+    const i = t < S[2] ? 0 : t < S[3] ? 1 : t < S[4] ? 2 : t < S[5] ? 3 : 0;
+    tabs.forEach(e => e.classList.toggle('active', +e.dataset.i === i));
+  }
+
+  // ---- live dot ----
+  const ALLKNOCKS = [1 * B, 2 * B, S[5], S[5] + B / 2, 28 * B, S[3] + 3 * B / 2, S[3] + 3 * B / 2 + TICK];
+  ROWS.forEach((t0, i) => { for (let k = 0; k < DATA[i][1]; k++) ALLKNOCKS.push(t0 + k * TICK); });
+  function liveAt(t) {
+    let a = 0;
+    for (const k of ALLKNOCKS) if (t >= k && t - k < .7) a = Math.max(a, 1 - (t - k) / .7);
+    const r = (1 - a) * 9;
+    $('livering').style.boxShadow = a ? `0 0 0 ${r.toFixed(1)}px rgba(32,181,90,${(a * .6).toFixed(2)})` : 'none';
+  }
+
+  // ---- pills ----
+  function pillAt(el, t, t0, x, y) {
+    const d = t - t0;
+    if (d < 0 || d > 1.6) { el.style.display = 'none'; return; }
+    el.style.display = 'block';
+    const u = d / 1.6;
+    const o = u < .12 ? u / .12 : u < .75 ? 1 : 1 - (u - .75) / .25;
+    const dy = u < .12 ? 4 - 12 * (u / .12) : u < .75 ? -8 - 2 * ((u - .12) / .63) : -10 - 8 * ((u - .75) / .25);
+    el.style.opacity = o.toFixed(3);
+    place(el, x, y - 6 + dy);
+  }
+
+  // ================= render(t) =================
+  window.render = function (t) {
+    drawRipple(t); selAt(t); fxAt(t); tabsAt(t); liveAt(t);
+    pillAt($('pill1'), t, 1 * B, X(8), Y(5));
+    pillAt($('pill2'), t, 2 * B, X(8), Y(5));
+
+    // Headline: hook position -> hero position, then out at S2 end
+    {
+      const a = eio(p(t, S[1], .42));
+      const x = X(1) + 9, y0 = Y(9) + 4, y1 = Y(6);
+      const sc = 1 + (52 / 64 - 1) * a;
+      const appear = eo(p(t, 2 * B + .2, .4));
+      const out = 1 - p(t, S[2] - .16, .16);
+      h1.style.display = t < S[2] ? 'block' : 'none';
+      h1.style.left = x + 'px';
+      h1.style.top = (y0 + (y1 - y0) * a + (1 - appear) * 14) + 'px';
+      h1.style.transform = `scale(${sc.toFixed(4)})`;
+      h1.style.lineHeight = (72 + (48 / sc - 72) * a) + 'px';
+      h1.style.opacity = (appear * out).toFixed(3);
+    }
+
+    // S2 hero
+    showScene($('s2'), t, S[1], S[2]);
+    if (t >= S[1] && t < S[2]) {
+      const out = S[2];
+      enter($('s2mark'), t, S[1] + .05, { dy: 0, out });
+      const mk = eo(p(t, S[1] + .05, .45));
+      $('s2mark').style.transform = `scale(${(.85 + .15 * back(clamp(mk))).toFixed(3)})`;
+      $('s2mark').style.transformOrigin = '20% 80%';
+      enter($('s2sub'), t, S[1] + .32, { out });
+      enter($('s2lede'), t, S[1] + .62, { out });
+      enter($('s2cta'), t, S[1] + .78, { out });
+      enter($('s2screen'), t, S[1] + .12, { dx: 40, dy: 0, dur: .5, out });
+      const dots = document.querySelectorAll('#s2screen .d');
+      dots.forEach((d, i) => { d.style.opacity = i < 2 ? (t > S[1] + .3 + i * TICK ? 1 : .16) : .16; });
+      const beat = ((t - 3 * B) / B) % 1;
+      document.querySelectorAll('#eq i').forEach((e, i) => {
+        const ph = [0, .35, .7, .15, .5, .85][i];
+        const env = Math.exp(-beat * 4);
+        const h = 4 + 18 * clamp(.25 + .75 * env * (.6 + .4 * Math.sin((t * 6 + ph * 6.28))));
+        e.style.height = h.toFixed(1) + 'px';
+      });
+    }
+
+    // S3 table
+    showScene($('s3'), t, S[2], S[3]);
+    if (t >= S[2] && t < S[3]) {
+      const out = S[3];
+      enter($('s3tag'), t, S[2] + .04, { out });
+      enter($('s3title'), t, S[2] + .1, { out });
+      enter($('s3sub'), t, S[2] + .3, { out });
+      enter($('s3head'), t, S[2] + .45, { dy: 6, out });
+      rowEls3.forEach((r, i) => {
+        enter(r, t, ROWS[i] - .06, { dx: -18, dy: 0, dur: .3, out });
+        [...r.querySelectorAll('.pdot')].forEach((d, k) => d.classList.toggle('lit', t >= ROWS[i] + k * TICK));
+      });
+    }
+
+    // S4 menu bar
+    showScene($('s4'), t, S[3], S[4]);
+    if (t >= S[3] && t < S[4]) {
+      const out = S[4];
+      enter($('s4tag'), t, S[3] + .04, { out });
+      enter($('s4title'), t, S[3] + .1, { out });
+      enter($('s4sub'), t, S[3] + .55, { out });
+      enter($('menubar'), t, S[3] + .02, { dy: -10, out });
+      const k = $('mbk').getBoundingClientRect(), c0 = cells.getBoundingClientRect();
+      const kx = k.left - c0.left + k.width / 2, ky = k.top - c0.top + k.height / 2;
+      // pointer glides to the K, clicks, menu opens
+      const click = S[3] + B;          // 11.25
+      const pt = eio(p(t, S[3] + .1, click - S[3] - .15));
+      const px = kx - 210 + 210 * pt, py = Y(14) + (ky - Y(14)) * pt;
+      const press = t > click && t < click + .12 ? .88 : 1;
+      place($('pointer'), px - 3, py - 2);
+      $('pointer').style.transform = `scale(${press})`;
+      $('pointer').style.opacity = (eo(p(t, S[3] + .05, .2)) * (1 - p(t, click + .9, .3))).toFixed(3);
+      const m = $('menuimg');
+      place(m, Math.min(kx - 40, W - MENU_W - 16), 50, MENU_W);
+      const mo = eo(p(t, click + .04, .3));
+      m.style.opacity = (mo * (1 - p(t, out - .16, .16))).toFixed(3);
+      m.style.transform = `translateY(${(-10 * (1 - mo)).toFixed(1)}px) scale(${(.97 + .03 * mo).toFixed(3)})`;
+      m.style.transformOrigin = '40px 0';
+      m.querySelector('.frame').style.opacity = t > click + .5 ? 1 : 0;
+      // the icon reacts to knocks (the app's "knocked" flash)
+      const kk = S[3] + 3 * B / 2;
+      const flash = (t >= kk && t < kk + .35) || (t >= kk + TICK && t < kk + TICK + .35);
+      $('mbk').style.transform = flash ? 'scale(1.18)' : 'scale(1)';
+      $('mbkpath').style.fill = flash ? '#7fb0ff' : '#f2f2f2';
+    }
+
+    // S5 laptop guard
+    showScene($('s5'), t, S[4], S[5]);
+    if (t >= S[4] && t < S[5]) {
+      const out = S[5];
+      enter($('s5tag'), t, S[4] + .04, { out });
+      enter($('s5title'), t, S[4] + .1, { out });
+      [...$('s5list').children].forEach((li, i) => enter(li, t, S[4] + B + i * B / 2, { dx: -12, dy: 0, dur: .3, out }));
+      enter($('phone'), t, S[4] + .02, { dy: 40, dur: .45, out });
+      $('phone').style.opacity = Math.min(1, p(t, S[4], .12) * (1 - p(t, out - .16, .16))).toFixed(3);
+      const nt = S[4] + B;            // 14.375
+      const a = eo(p(t, nt, .35));
+      const n1 = $('n1'), n2 = $('n2');
+      place(n1, 14, 190 - 26 * (1 - a)); n1.style.opacity = a.toFixed(3);
+      n1.style.transform = `scale(${(.96 + .04 * a).toFixed(3)})`;
+      place(n2, 14, 190 + 106 * a);
+    }
+
+    // S6 outro
+    showScene($('s6'), t, S[5], 99);
+    if (t >= S[5]) {
+      const hit = 28 * B;               // 17.5
+      const m = $('s6mark');
+      const mw = 132 * 176 / 210;
+      place(m, cx - mw / 2 + 4, Y(1) + 6);
+      const a = clamp((t - hit) / .5);
+      m.style.opacity = eo(clamp((t - hit) / .18)).toFixed(3);
+      m.style.transform = `scale(${t < hit ? .6 : (.6 + .4 * back(a)).toFixed(4)})`;
+      m.style.transformOrigin = '50% 60%';
+      // dots knock on the two pre-hits
+      const nm = $('s6name'); place(nm, cx - 300, Y(7), 600); enter(nm, t, hit + .1);
+      const tg = $('s6tag'); place(tg, cx - 330, Y(10), 660); enter(tg, t, hit + .25);
+      const ct = $('s6cta'); const cw = ct.offsetWidth; place(ct, cx - cw / 2, Y(13)); enter(ct, t, hit + .4);
+    }
+  };
+
+  window.__ready = Promise.all([document.fonts.ready, ...[...document.images].map(i => i.complete ? 1 : new Promise(r => { i.onload = r; i.onerror = r; }))]).then(() => true);
+})();
+</script>
+</body>
+</html>
