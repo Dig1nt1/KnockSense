@@ -150,7 +150,7 @@
     .end { text-align: right; } .narrow .end { text-align: left; }
 
     /* Hero */
-    .mark { display: block; height: calc(var(--rh) * 4); width: auto; margin: var(--rh) 0 var(--rh) -6px; overflow: visible; }
+    .mark { display: block; height: calc(var(--rh) * 4); width: auto; margin: calc(var(--rh) * 2) 0 var(--rh) -6px; overflow: visible; }
     .mark-k { fill: var(--ink); } .mark-dots { fill: var(--accent); transform-box: fill-box; }
     .mark.hit .mark-dots { animation: knockpop .45s ease-out; transform-origin: 30% 30%; }
     @keyframes knockpop { 30% { transform: scale(1.08); } }
@@ -240,20 +240,6 @@
 
     .narrow .thead, .narrow .wide-only { display: none; }
 
-    /* Sheets: one tab shows at a time */
-    .pane { display: none; } .pane.on { display: block; }
-    .lede { font-family: var(--ui); font-size: 17px; line-height: var(--rh); color: var(--muted); max-width: 34em; }
-    .cta-note { align-self: center; padding-left: 16px; font-family: var(--mono); font-size: 12.5px; color: var(--faint); }
-    .card { display: flex; flex-direction: column; align-items: flex-start; text-align: left; cursor: pointer; border: 0; padding: 12px 14px;
-            min-height: calc(var(--rh) * 5); background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); font-family: var(--ui); line-height: 1.35;
-            transition: box-shadow .15s; }
-    .card:hover { box-shadow: inset 0 0 0 1px var(--text); position: relative; z-index: 2; }
-    .card b { font-size: 21px; font-weight: 500; letter-spacing: -.015em; margin-bottom: 6px; }
-    .card span { color: var(--muted); font-size: 13.5px; }
-    .card i { margin-top: auto; padding-top: 10px; font-style: normal; font-family: var(--mono); font-size: 12px; color: var(--muted); }
-    .card:hover i { color: var(--text); }
-    .narrow .card { min-height: calc(var(--rh) * 4); margin-bottom: -1px; }
-
     @media (max-width: 900px) {
       .menus, .toolbar .hide-s { display: none; }
       .headline { font-size: 34px; }
@@ -266,8 +252,7 @@
       .download { padding: 8px 14px; font-size: 13px; }
       .sheet { grid-template-columns: 30px minmax(0, 1fr); }
       .ref { width: 60px; }
-      .headline { font-size: 30px; line-height: 36px; }
-      .cta-note { padding: 6px 0 0; flex-basis: 100%; }
+      .headline { font-size: 30px; }
       .sec-title { font-size: 25px; }
       .comment { transform: none; margin: 0; }
       .toast { left: 16px; right: 16px; bottom: 54px; }
@@ -279,7 +264,7 @@
   </style>
 </head>
 <body>
-<a class="skip" href="#top">Skip to content</a>
+<a class="skip" href="#features">Skip to content</a>
 <div class="app">
 
   <header class="titlebar">
@@ -291,10 +276,12 @@
         <span class="saved">Nothing recorded · everything stays on your Mac</span>
       </div>
       <nav class="menus" aria-label="Sections">
-        <a href="#knocks" data-go="knocks">Knocks</a>
+        <a href="#features" data-go="features">Features</a>
+        <a href="#patterns" data-go="patterns">Knocks</a>
         <a href="#guard" data-go="guard">Laptop Guard</a>
         <a href="#install" data-go="install">Install</a>
-        <a href="#help" data-go="help">Help</a>
+        <a href="#privacy" data-go="privacy">Privacy</a>
+        <a href="#faq" data-go="faq">Help</a>
         <a href="https://github.com/Dig1nt1/KnockSense">GitHub</a>
       </nav>
     </div>
@@ -325,20 +312,20 @@
         <canvas id="ripple" aria-hidden="true"></canvas>
         <div id="sel"></div>
 
-        <!-- Sheet: home -->
-        <div class="pane on" data-sheet="home">
-        <section class="band b1" id="top">
+        <!-- Hero -->
+        <section class="band b2" id="top">
           <div class="c" data-at="2" data-span="6" data-fx='=HEADLINE("Knock on your Mac.")'>
             <svg class="mark" id="mark" viewBox="40 24 176 210" role="img" aria-label="KnockSense"><g transform="translate(11.20 0)"><path class="mark-k" d="M48 52.0A20.0 20.0 0 0 1 88 52.0V204.0A20.0 20.0 0 0 1 48 204.0ZM53.86 129.31L145.31 37.86A20.0 20.0 0 0 1 173.59 66.14L82.14 157.59Z"/><path class="mark-dots" d="M100.00 163.40A23 23 0 1 0 146.00 163.40A23 23 0 1 0 100.00 163.40ZM139.60 203.00A23 23 0 1 0 185.60 203.00A23 23 0 1 0 139.60 203.00Z"/></g></svg>
             <h1 class="headline">Knock on your Mac.<br><span>It does the rest.</span></h1>
-            <p class="r1 lede">Knock twice on your MacBook and the music plays. Knock three times for Mission Control, four to lock the screen.</p>
+            <p class="r1">KnockSense turns knocks on your MacBook into actions. Double-knock to play music, triple-knock for Mission Control, knock on the lid to lock the screen.</p>
             <div class="ctas">
               <a class="cellbtn primary" href="https://github.com/Dig1nt1/KnockSense/releases/download/latest/KnockSense.zip">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Download for Mac</a>
-              <span class="cta-note">Free · macOS 13+ · Apple Silicon</span>
+              <a class="cellbtn" href="https://github.com/Dig1nt1/KnockSense">View on GitHub ↗</a>
             </div>
+            <p class="faint r1">Free · macOS 13 or later · Apple Silicon</p>
           </div>
-          <div class="c flush r1" data-at="8" data-span="6" data-fx='=DEMO("knock → action")'>
+          <div class="c flush r2" data-at="8" data-span="6" data-fx='=DEMO("knock → action")'>
             <div class="object screen" id="screen">
               <div class="top"><span>KNOCK → ACTION</span><small>LIVE</small></div>
               <div class="mid"><div>
@@ -350,26 +337,6 @@
             </div>
           </div>
         </section>
-        <nav class="band b2 cards" aria-label="More">
-          <button class="c card" data-span="3" data-go="knocks" data-fx='=SHEET("Knocks")'><b>Knocks</b><span>Count the knocks, pick the action.</span><i>Open tab →</i></button>
-          <button class="c card" data-span="3" data-go="guard" data-fx='=SHEET("Laptop Guard")'><b>Laptop Guard</b><span>Walk away. Get a photo if someone touches it.</span><i>Open tab →</i></button>
-          <button class="c card" data-span="3" data-go="install" data-fx='=SHEET("Install")'><b>Install</b><span>Three steps. Knocking in a minute.</span><i>Open tab →</i></button>
-          <button class="c card" data-span="3" data-go="help" data-fx='=SHEET("Help")'><b>Help</b><span>Privacy, battery, Siri and other questions.</span><i>Open tab →</i></button>
-        </nav>
-        </div>
-
-        <!-- Sheet: knocks -->
-        <div class="pane" data-sheet="knocks">
-        <!-- Knock patterns -->
-        <section class="band r1" id="patterns">
-          <div class="c" data-span="12"><span class="tag">Knock patterns</span><h2 class="sec-title">Count the knocks. Pick the action.</h2>
-            <p class="muted">These are examples. Set your own in Settings → Actions.</p></div>
-        </section>
-        <div class="band thead" data-table><div class="c th" data-span="2">Knocks</div><div class="c th" data-span="3">Pattern</div><div class="c th" data-span="4">Action</div><div class="c th" data-span="3">Formula</div></div>
-        <div class="band row-hover" data-table data-fx='=KNOCK(2) → Play / Pause'><div class="c" data-span="2">2</div><div class="c" data-span="3">● ●</div><div class="c" data-span="4">▶︎ Play / Pause</div><div class="c muted" data-span="3">=KNOCK(2)</div></div>
-        <div class="band row-hover" data-table data-fx='=KNOCK(3) → Mission Control'><div class="c" data-span="2">3</div><div class="c" data-span="3">● ● ●</div><div class="c" data-span="4">⧉ Mission Control</div><div class="c muted" data-span="3">=KNOCK(3)</div></div>
-        <div class="band row-hover" data-table data-fx='=KNOCK(4) → Lock Screen'><div class="c" data-span="2">4</div><div class="c" data-span="3">● ● ● ●</div><div class="c" data-span="4">🔒 Lock Screen</div><div class="c muted" data-span="3">=KNOCK(4)</div></div>
-        <div class="band row-hover b2" data-table data-fx='=KNOCK(2, "lid") → Screenshot'><div class="c" data-span="2">2 · lid</div><div class="c" data-span="3">● ● on the lid</div><div class="c" data-span="4">📸 Screenshot to clipboard</div><div class="c muted" data-span="3">=KNOCK(2, "lid")</div></div>
 
         <!-- Features -->
         <section class="band" id="features">
@@ -387,11 +354,19 @@
         <div class="band row-hover" data-table data-fx='=FEATURE(8)'><div class="c num" data-span="1">008</div><div class="c" data-span="3"><b>Laptop Guard</b></div><div class="c merged" data-span="8">Leaving your Mac? Arm it. If someone touches it, you get a photo, a siren and an alert on your phone.</div></div>
         <div class="band row-hover b2" data-table data-fx='=FEATURE(9)'><div class="c num" data-span="1">009</div><div class="c" data-span="3"><b>One-click updates</b></div><div class="c merged" data-span="8">Press “Check for Updates” and KnockSense downloads, verifies and installs the newest version by itself.</div></div>
 
-        </div>
+        <!-- Knock patterns -->
+        <section class="band" id="patterns">
+          <div class="c" data-span="12"><span class="tag">Knock patterns</span><h2 class="sec-title">Count the knocks. Pick the action.</h2>
+            <p class="muted">These are examples. Set your own in Settings → Actions.</p></div>
+        </section>
+        <div class="band thead" data-table><div class="c th" data-span="2">Knocks</div><div class="c th" data-span="3">Pattern</div><div class="c th" data-span="4">Action</div><div class="c th" data-span="3">Formula</div></div>
+        <div class="band row-hover" data-table data-fx='=KNOCK(2) → Play / Pause'><div class="c" data-span="2">2</div><div class="c" data-span="3">● ●</div><div class="c" data-span="4">▶︎ Play / Pause</div><div class="c muted" data-span="3">=KNOCK(2)</div></div>
+        <div class="band row-hover" data-table data-fx='=KNOCK(3) → Mission Control'><div class="c" data-span="2">3</div><div class="c" data-span="3">● ● ●</div><div class="c" data-span="4">⧉ Mission Control</div><div class="c muted" data-span="3">=KNOCK(3)</div></div>
+        <div class="band row-hover" data-table data-fx='=KNOCK(4) → Lock Screen'><div class="c" data-span="2">4</div><div class="c" data-span="3">● ● ● ●</div><div class="c" data-span="4">🔒 Lock Screen</div><div class="c muted" data-span="3">=KNOCK(4)</div></div>
+        <div class="band row-hover b2" data-table data-fx='=KNOCK(2, "lid") → Screenshot'><div class="c" data-span="2">2 · lid</div><div class="c" data-span="3">● ● on the lid</div><div class="c" data-span="4">📸 Screenshot to clipboard</div><div class="c muted" data-span="3">=KNOCK(2, "lid")</div></div>
 
-        <!-- Sheet: guard -->
-        <div class="pane" data-sheet="guard">
-        <section class="band r1" id="guard">
+        <!-- Laptop Guard -->
+        <section class="band" id="guard">
           <div class="c" data-span="12"><span class="tag">Laptop Guard</span><h2 class="sec-title">Leave your Mac. Keep an eye on it.</h2>
             <p class="muted">Stepping away in a café or library? Arm Laptop Guard from the menu bar and walk away.</p></div>
         </section>
@@ -413,11 +388,8 @@
           </div>
         </div>
 
-        </div>
-
-        <!-- Sheet: install -->
-        <div class="pane" data-sheet="install">
-        <section class="band r1" id="install">
+        <!-- Install -->
+        <section class="band" id="install">
           <div class="c" data-span="12"><span class="tag">Get started</span><h2 class="sec-title">Up and knocking in a minute.</h2>
             <p class="muted">No account, no setup wizard. Just three steps.</p></div>
         </section>
@@ -431,27 +403,9 @@
           </div>
         </div>
 
-        <!-- Final -->
-        <section class="band">
-          <div class="c r1" data-span="10" data-fx='=KNOCK(2) → Download'>
-            <h2 class="sec-title">Ready? Give your Mac a knock.</h2>
-            <p class="muted">Free for macOS. Takes a minute to set up.</p>
-            <div class="ctas">
-              <a class="cellbtn primary" href="https://github.com/Dig1nt1/KnockSense/releases/download/latest/KnockSense.zip">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Download KnockSense</a>
-              <a class="cellbtn" href="https://github.com/Dig1nt1/KnockSense/releases/latest">Release notes ↗</a>
-            </div>
-          </div>
-        </section>
-        </div>
-
-        <!-- Sheet: help -->
-        <div class="pane" data-sheet="help">
         <!-- Privacy -->
-        <section class="band r1" id="privacy">
+        <section class="band b2" id="privacy">
           <div class="c" data-span="12"><span class="tag">Privacy</span><h2 class="sec-title">It listens for knocks. Nothing else.</h2></div>
-        </section>
-        <section class="band b2">
           <div class="c merged" data-span="12" data-fx='=PRIVACY()'>Sound is analysed on your Mac, in real time, and thrown away. Nothing is recorded, saved or sent anywhere. Laptop Guard photos stay in your Pictures folder; phone alerts are optional and only go to the topic you choose. <a href="privacy.html">Read the privacy policy →</a></div>
         </section>
 
@@ -468,8 +422,18 @@
         <div class="band row-hover" data-table data-fx='=FAQ(6)'><div class="c" data-span="4"><b>Can I still use “Hey Siri”?</b></div><div class="c merged" data-span="8">macOS turns off the “Hey Siri” wake word while any app is listening to the microphone, the same as during a Zoom call. Pause KnockSense to use it, or start Siri with its keyboard shortcut.</div></div>
         <div class="band row-hover b2" data-table data-fx='=FAQ(7)'><div class="c" data-span="4"><b>Why does macOS say it can't verify the app?</b></div><div class="c merged" data-span="8">Apps from outside the App Store show this warning unless the developer pays for Apple notarization. KnockSense is safe to open; see the note under Install.</div></div>
 
-        </div>
-
+        <!-- Final -->
+        <section class="band">
+          <div class="c r1" data-span="10" data-fx='=KNOCK(2) → Download'>
+            <h2 class="headline">Give your Mac a knock.</h2>
+            <p class="muted">Free for macOS. Takes a minute to set up.</p>
+            <div class="ctas">
+              <a class="cellbtn primary" href="https://github.com/Dig1nt1/KnockSense/releases/download/latest/KnockSense.zip">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Download KnockSense</a>
+              <a class="cellbtn" href="https://github.com/Dig1nt1/KnockSense/releases/latest">Release notes ↗</a>
+            </div>
+          </div>
+        </section>
         <footer class="band r2">
           <div class="c faint" data-span="6">© 2026 KnockSense. Made for Mac.</div>
           <div class="c faint end" data-span="6"><a href="privacy.html">Privacy</a> · <a href="https://github.com/Dig1nt1/KnockSense">GitHub</a> · <a href="https://github.com/Dig1nt1/KnockSense/releases/latest">Release notes</a></div>
@@ -481,11 +445,12 @@
   <nav class="tabs" aria-label="Sheets">
     <span class="icon" aria-hidden="true">＋</span><span class="icon" aria-hidden="true">≡</span>
     <div class="tablist" id="tablist">
-      <button class="tab on" data-go="home" data-tab="home">KnockSense</button>
-      <button class="tab" data-go="knocks" data-tab="knocks">Knocks</button>
-      <button class="tab" data-go="guard" data-tab="guard">Laptop Guard</button>
-      <button class="tab" data-go="install" data-tab="install">Install</button>
-      <button class="tab" data-go="help" data-tab="help">Help</button>
+      <button class="tab on" data-go="top">KnockSense</button>
+      <button class="tab" data-go="features">Features</button>
+      <button class="tab" data-go="guard">Laptop Guard</button>
+      <button class="tab" data-go="install">Install</button>
+      <button class="tab" data-go="privacy">Privacy</button>
+      <button class="tab" data-go="faq">FAQ</button>
     </div>
     <span class="meta">Free · macOS 13+</span>
   </nav>
@@ -541,13 +506,11 @@
     snapRows();
   }
   function snapRows() {
-    const bands = [...document.querySelectorAll('.band')].filter(b => b.offsetParent !== null);
+    const bands = [...document.querySelectorAll('.band')];
     bands.forEach(b => { b.style.minHeight = ''; });
     const hs = bands.map(b => b.getBoundingClientRect().height);
     bands.forEach((b, i) => { b.style.minHeight = Math.max(RH, Math.ceil((hs[i] - 0.5) / RH) * RH) + 'px'; });
-    rowheads.style.height = '0px';          // measure the sheet without the old row numbers holding it open
     const rows = Math.ceil(cells.scrollHeight / RH);
-    rowheads.style.height = '';
     if (rowheads.childElementCount !== rows) rowheads.innerHTML = Array.from({ length: rows }, (_, i) => `<span>${i + 1}</span>`).join('');
     sizeCanvas();
     placeSel(selCell.c, selCell.r);
@@ -672,31 +635,31 @@
     timer = setTimeout(() => { const n = count; count = 0; show(n, null, lastFx); pill(lastXY[0], lastXY[1], n); }, 450);
   });
 
-  // Tabs are separate sheets, like a real spreadsheet. Old section links still land on the right sheet.
-  const SHEET_OF = { top: 'home', home: 'home', knocks: 'knocks', patterns: 'knocks', features: 'knocks', guard: 'guard',
-                     install: 'install', help: 'help', privacy: 'help', faq: 'help' };
-  const NAMES = { home: 'KnockSense', knocks: 'Knocks', guard: 'Laptop Guard', install: 'Install', help: 'Help' };
-  const panes = [...document.querySelectorAll('.pane')];
-  const tabs = [...document.querySelectorAll('.tab')];
+  // Tabs, menus and big cells scroll to their section.
   function go(id) {
-    const sheet = SHEET_OF[id];
-    if (!sheet) return;
-    panes.forEach(p => p.classList.toggle('on', p.dataset.sheet === sheet));
-    tabs.forEach(t => t.classList.toggle('on', t.dataset.tab === sheet));
-    const on = tabs.find(t => t.dataset.tab === sheet);
-    const list = on.parentElement;
-    if (on.offsetLeft < list.scrollLeft || on.offsetLeft + on.offsetWidth > list.scrollLeft + list.clientWidth) list.scrollLeft = on.offsetLeft - 8;
-    snapRows();
     const el = document.getElementById(id);
-    const pane = el && el.closest('.pane');
-    scroller.scrollTop = el && pane && pane.firstElementChild !== el ? el.offsetTop : 0;
-    placeSel(1, 0);
-    formula.textContent = sheet === 'home' ? '=KNOCK(2) → ▶︎ Play / Pause' : `=SHEET("${NAMES[sheet]}")`;
-    document.title = sheet === 'home' ? 'KnockSense — Knock on your Mac. It does the rest.' : `${NAMES[sheet]} · KnockSense`;
-    history.replaceState(null, '', sheet === 'home' ? location.pathname : '#' + (id === sheet ? sheet : id));
+    if (!el) return;
+    scroller.scrollTo({ top: id === 'top' ? 0 : el.offsetTop, behavior: reduced ? 'auto' : 'smooth' });
+    history.replaceState(null, '', id === 'top' ? location.pathname : '#' + id);
   }
   document.querySelectorAll('[data-go]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); go(a.dataset.go); }));
-  addEventListener('hashchange', () => go(location.hash.slice(1) || 'home'));
+  const tabs = [...document.querySelectorAll('.tab')];
+  const secs = ['top', 'features', 'guard', 'install', 'privacy', 'faq'];
+  let lastOn = null;
+  function activeTab() {
+    const y = scroller.scrollTop + scroller.clientHeight * 0.3;
+    let cur = 'top';
+    for (const id of secs) if (document.getElementById(id).offsetTop <= y) cur = id;
+    if (scroller.scrollTop > 10 && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4) cur = 'faq';
+    tabs.forEach(t => t.classList.toggle('on', t.dataset.go === cur));
+    const on = tabs.find(t => t.dataset.go === cur);
+    if (on !== lastOn) {
+      const list = on.parentElement;
+      if (on.offsetLeft < list.scrollLeft || on.offsetLeft + on.offsetWidth > list.scrollLeft + list.clientWidth) list.scrollLeft = on.offsetLeft - 8;
+      lastOn = on;
+    }
+  }
+  scroller.addEventListener('scroll', activeTab, { passive: true });
 
   const listenBtn = document.getElementById('listen');
   listenBtn.addEventListener('click', () => {
@@ -727,11 +690,12 @@
   });
 
   layout();
+  activeTab();
   addEventListener('resize', () => { clearTimeout(layout.t); layout.t = setTimeout(layout, 80); });
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', sizeCanvas);
   if (document.fonts) document.fonts.ready.then(snapRows);
   addEventListener('load', snapRows);
-  if (location.hash) go(location.hash.slice(1));
+  if (location.hash) setTimeout(() => go(location.hash.slice(1)), 150);
 })();
 </script>
 </body>
