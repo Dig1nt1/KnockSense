@@ -1,9 +1,16 @@
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/logo/knocksense-horizontal-reversed.svg">
+    <img alt="KnockSense" src="brand/logo/knocksense-horizontal-color.svg" height="64">
+  </picture>
+</p>
+
 # KnockSense
 
 Knock on your Mac to make it do things. Knock twice to play or pause music, three times to open
 Mission Control, or knock on the lid to lock the screen. Every action is up to you.
 
-KnockSense is a small menu-bar app (look for the ✋ icon) for macOS 13 Ventura or later.
+KnockSense is a small menu-bar app (look for the **K** with two dots) for macOS 13 Ventura or later.
 
 ## Download
 

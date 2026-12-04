@@ -7,7 +7,9 @@
   <meta name="description" content="KnockSense turns knocks on your MacBook into actions. Double-knock to play music, triple-knock for Mission Control, and protect your Mac with Laptop Guard. Free for macOS.">
   <meta name="theme-color" content="#f5f5f5" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#161618" media="(prefers-color-scheme: dark)">
-  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon.ico" sizes="48x48">
+  <link rel="manifest" href="assets/site.webmanifest">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <meta property="og:type" content="website">
   <meta property="og:title" content="KnockSense — Knock on your Mac. It does the rest.">
@@ -148,10 +150,11 @@
     .end { text-align: right; } .narrow .end { text-align: left; }
 
     /* Hero */
-    .pixels { display: grid; width: max-content; margin: calc(var(--rh) * 2) 0 var(--rh); }
-    .pixels i { width: var(--px, 6px); height: var(--px, 6px); }
-    .pixels i.on { background: var(--ink); box-shadow: none; }
-            .headline { font-family: var(--ui); font-size: 48px; line-height: calc(var(--rh) * 2); letter-spacing: -.035em; font-weight: 600; margin: 0; }
+    .mark { display: block; height: calc(var(--rh) * 4); width: auto; margin: calc(var(--rh) * 2) 0 var(--rh) -6px; overflow: visible; }
+    .mark-k { fill: var(--ink); } .mark-dots { fill: var(--accent); transform-box: fill-box; }
+    .mark.hit .mark-dots { animation: knockpop .45s ease-out; transform-origin: 30% 30%; }
+    @keyframes knockpop { 30% { transform: scale(1.08); } }
+                .headline { font-family: var(--ui); font-size: 48px; line-height: calc(var(--rh) * 2); letter-spacing: -.035em; font-weight: 600; margin: 0; }
     .headline span { color: var(--muted); }
     .ctas { display: flex; flex-wrap: wrap; margin-top: var(--rh); }
     .cellbtn { display: inline-flex; align-items: center; gap: 8px; height: calc(var(--rh) * 2); padding: 0 18px; text-decoration: none;
@@ -312,7 +315,7 @@
         <!-- Hero -->
         <section class="band b2" id="top">
           <div class="c" data-at="2" data-span="6" data-fx='=HEADLINE("Knock on your Mac.")'>
-            <div class="pixels" id="pixels" role="img" aria-label="KnockSense"></div>
+            <svg class="mark" id="mark" viewBox="40 24 176 210" role="img" aria-label="KnockSense"><g transform="translate(11.20 0)"><path class="mark-k" d="M48 52.0A20.0 20.0 0 0 1 88 52.0V204.0A20.0 20.0 0 0 1 48 204.0ZM53.86 129.31L145.31 37.86A20.0 20.0 0 0 1 173.59 66.14L82.14 157.59Z"/><path class="mark-dots" d="M100.00 163.40A23 23 0 1 0 146.00 163.40A23 23 0 1 0 100.00 163.40ZM139.60 203.00A23 23 0 1 0 185.60 203.00A23 23 0 1 0 139.60 203.00Z"/></g></svg>
             <h1 class="headline">Knock on your Mac.<br><span>It does the rest.</span></h1>
             <p class="r1">KnockSense turns knocks on your MacBook into actions. Double-knock to play music, triple-knock for Mission Control, knock on the lid to lock the screen.</p>
             <div class="ctas">
@@ -392,7 +395,7 @@
         </section>
         <div class="band thead" data-table><div class="c th" data-span="1">Step</div><div class="c th" data-span="3">Do this</div><div class="c th" data-span="8">How</div></div>
         <div class="band row-hover" data-table data-fx='=STEP(1)'><div class="c num" data-span="1">1</div><div class="c" data-span="3"><b>Download &amp; move</b></div><div class="c merged" data-span="8"><a href="https://github.com/Dig1nt1/KnockSense/releases/download/latest/KnockSense.zip">Download KnockSense</a>, unzip it and drag <span class="codey">KnockSense.app</span> into Applications.</div></div>
-        <div class="band row-hover" data-table data-fx='=STEP(2)'><div class="c num" data-span="1">2</div><div class="c" data-span="3"><b>Open &amp; allow</b></div><div class="c merged" data-span="8">Open it and click <b>Allow</b> when macOS asks for the microphone. A ✋ appears in your menu bar.</div></div>
+        <div class="band row-hover" data-table data-fx='=STEP(2)'><div class="c num" data-span="1">2</div><div class="c" data-span="3"><b>Open &amp; allow</b></div><div class="c merged" data-span="8">Open it and click <b>Allow</b> when macOS asks for the microphone. The KnockSense <b>K</b> with two dots appears in your menu bar.</div></div>
         <div class="band row-hover" data-table data-fx='=STEP(3)'><div class="c num" data-span="1">3</div><div class="c" data-span="3"><b>Knock twice</b></div><div class="c merged" data-span="8">Knock twice next to the trackpad. Your music plays. Then make it yours in Settings.</div></div>
         <div class="band b2">
           <div class="c r1 flush" data-span="8" data-at="5" data-fx='=NOTE("first launch")'>
@@ -470,36 +473,6 @@
   let N = 14, CW = 100, narrow = false;
   let listening = true, lastUser = -1e9;
   let selCell = { c: 0, r: 0 };
-
-  // Pixel logo, drawn in tiny cells.
-  const FONT = {
-    K: ['10001','10010','10100','11000','10100','10010','10001'],
-    N: ['10001','11001','10101','10011','10001','10001','10001'],
-    O: ['01110','10001','10001','10001','10001','10001','01110'],
-    C: ['01110','10001','10000','10000','10000','10001','01110'],
-    S: ['01111','10000','10000','01110','00001','00001','11110'],
-    E: ['11111','10000','10000','11110','10000','10000','11111'],
-  };
-  const pixels = document.getElementById('pixels');
-  (() => {
-    const words = [['KNOCK', ''], ['SENSE', '']];
-    const cols = 29, rows = 16;
-    pixels.style.gridTemplateColumns = `repeat(${cols}, var(--px, 6px))`;
-    let html = '';
-    for (let r = 0; r < rows; r++) {
-      const w = r < 7 ? 0 : r >= 9 ? 1 : -1;
-      const gr = w === 0 ? r : r - 9;
-      for (let c = 0; c < cols; c++) {
-        let on = false;
-        if (w >= 0) {
-          const ch = words[w][0][Math.floor(c / 6)], lc = c % 6;
-          on = lc < 5 && !!ch && FONT[ch][gr][lc] === '1';
-        }
-        html += on ? '<i class="on"></i>' : '<i></i>';
-      }
-    }
-    pixels.innerHTML = html;
-  })();
 
   // Layout: columns, spans, rows snapped to the grid, headers.
   const letters = i => { let s = ''; i++; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
@@ -614,7 +587,9 @@
     dots.forEach((d, i) => d.classList.toggle('on', i < k));
     meta.textContent = metaText;
   }
+  const mark = document.getElementById('mark');
   function show(n, who, fx) {
+    mark.classList.remove('hit'); void mark.getBoundingClientRect(); if (!reduced) mark.classList.add('hit');
     const k = Math.min(n, 4);
     setScreen(k, (who ? who : 'you') + ` knocked ${n}×` + (n > 4 ? ' · 4 is the most' : ''));
     if (k === 1) formula.textContent = fx || '=KNOCK(1) → no action · knock twice';

@@ -1,0 +1,32 @@
+{
+  "brand": "KnockSense",
+  "tagline": "Knock on your Mac. It does the rest.",
+  "brief": "A free macOS menu bar app: knock on your MacBook and it plays music, opens Mission Control, locks the screen or runs any action. For Mac power users, makers and students. It should feel tactile, clever and quiet, and never look like another radar or sound-wave app.",
+  "adjectives": ["tactile", "clever", "quiet", "precise", "playful"],
+  "criteria": "Success: reads as K and as 'knock knock' at a glance, works at 16 px in the menu bar, one colour and reversed, distinct from rings, arcs and equaliser bars.",
+  "industry": "software",
+  "mockups": ["app-icon", "website", "readme", "favicon-tab", "sticker", "social"],
+  "nav": ["Features", "Install", "FAQ"],
+  "brand_color": "#0E1116",
+  "greyscale": false,
+  "designer": "KnockSense",
+  "round": 2,
+  "concepts": [
+    {
+      "name": "Knock K",
+      "symbol": "../logo/knocksense-symbol-black.svg",
+      "lockup": "../logo/knocksense-horizontal-black.svg",
+      "symbol_on_tile": "../logo/knocksense-symbol-reversed.svg",
+      "lockup_on_dark": "../logo/knocksense-horizontal-reversed.svg",
+      "tile_color": "#0E1116",
+      "idea": "A K whose leg is two knocks: the ●● pattern from the app, built into the letter.",
+      "rationale": [
+        "Reads as a K and as 'knock knock' at the same time",
+        "The knocks are the only colour: Knock Blue marks the moment of a knock everywhere",
+        "45° geometry on a 256 grid, one stroke width, equal gaps; a heavier cut for 16 px"
+      ]
+    }
+  ],
+  "recommendation": "Knock K, final artwork. Ink and Knock Blue, Inter Display wordmark, with app icon, menu bar icon, favicon and web icon set.",
+  "next_steps": ["Ship in the app and on the website", "Trademark search before any wider launch", "Use the guidelines for every new asset"]
+}

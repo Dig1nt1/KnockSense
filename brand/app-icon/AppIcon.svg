@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>KnockSense app icon</title>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232A3B"/><stop offset="1" stop-color="#0B0E14"/></linearGradient>
+    <linearGradient id="knock" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6AA4FF"/><stop offset="1" stop-color="#2F74F0"/></linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".10"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceAlpha" stdDeviation="16"/><feOffset dy="12"/><feComponentTransfer><feFuncA type="linear" slope=".35"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <g filter="url(#shadow)">
+    <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#tile)"/>
+    <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#sheen)"/>
+    <rect x="101" y="101" width="822" height="822" rx="184" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="2"/>
+  </g>
+  <g transform="translate(208.3 170.6) scale(2.6)"><path fill="#FFFFFF" d="M48 52.0A20.0 20.0 0 0 1 88 52.0V204.0A20.0 20.0 0 0 1 48 204.0ZM53.86 129.31L145.31 37.86A20.0 20.0 0 0 1 173.59 66.14L82.14 157.59Z"/><path fill="url(#knock)" d="M100.00 163.40A23 23 0 1 0 146.00 163.40A23 23 0 1 0 100.00 163.40ZM139.60 203.00A23 23 0 1 0 185.60 203.00A23 23 0 1 0 139.60 203.00Z"/></g>
+</svg>

@@ -11,16 +11,21 @@ struct KnockSenseApp: App {
             MenuView()
                 .environmentObject(state)
         } label: {
-            Image(systemName: menuBarSymbol)
+            menuBarIcon
         }
         .menuBarExtraStyle(.window)
     }
 
-    private var menuBarSymbol: String {
-        if state.guardian.isAlarming { return "exclamationmark.shield.fill" }
-        if state.guardian.isActive { return "lock.shield.fill" }
-        if state.flash { return "hand.tap.fill" }
-        return state.listening && state.config.enabled ? "hand.tap" : "hand.raised.slash"
+    /// Laptop Guard keeps its shield so an armed Mac is obvious; otherwise the KnockSense mark.
+    @ViewBuilder private var menuBarIcon: some View {
+        if state.guardian.isAlarming {
+            Image(systemName: "exclamationmark.shield.fill")
+        } else if state.guardian.isActive {
+            Image(systemName: "lock.shield.fill")
+        } else {
+            Image(nsImage: KnockMark.menuBarImage(
+                state.flash ? .knocked : (state.listening && state.config.enabled ? .normal : .paused)))
+        }
     }
 }
 
