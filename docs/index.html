@@ -2,10 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>KnockSense — Knock on your Mac. It does the rest.</title>
   <meta name="description" content="KnockSense turns knocks on your MacBook into actions. Double-knock to play music, triple-knock for Mission Control, and protect your Mac with Laptop Guard. Free for macOS.">
-  <meta name="theme-color" content="#0b0b0f">
+  <meta name="theme-color" content="#f5f5f5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#161618" media="(prefers-color-scheme: dark)">
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <meta property="og:type" content="website">
@@ -16,520 +17,802 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400..700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #f5f5f7; --bg-2: #ffffff; --text: #1d1d1f; --muted: #6e6e73; --line: rgba(0,0,0,.08);
-      --card: #ffffff; --accent: #0a84ff; --accent-2: #5e5ce6; --glow: rgba(10,132,255,.35);
-      --shadow: 0 1px 2px rgba(0,0,0,.04), 0 12px 40px rgba(0,0,0,.08);
-      --radius: 22px;
+      --rh: 24px;                 /* one spreadsheet row */
+      --n: 14;                    /* number of columns, set by the script */
+      --bg: #f5f5f5;
+      --chrome: #f5f5f5;
+      --bar: #e7e7e7;
+      --sheet: #ececec;
+      --cell: #f7f7f7;
+      --paper: #ffffff;
+      --line: #dadada;
+      --line-2: #c9c9c9;
+      --head: #f0f0f0;
+      --head-on: #d9dfe9;
+      --text: #141414;
+      --muted: #6b6b6b;
+      --faint: #9a9a9a;
+      --ink: #111111;
+      --accent: #1f6feb;
+      --accent-soft: rgba(31, 111, 235, .12);
+      --accent-rgb: 31, 111, 235;
+      --sel: #e5372b;
+      --btn: #111111;
+      --btn-text: #ffffff;
+      --note: #fff4c2;
+      --shadow: 0 1px 2px rgba(0,0,0,.06), 0 8px 28px rgba(0,0,0,.08);
+      --ui: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+      color-scheme: light;
     }
     @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #0b0b0f; --bg-2: #111117; --text: #f5f5f7; --muted: #a1a1a6; --line: rgba(255,255,255,.09);
-        --card: #15151c; --glow: rgba(10,132,255,.45);
-        --shadow: 0 1px 2px rgba(0,0,0,.3), 0 20px 60px rgba(0,0,0,.45);
+      :root:not([data-theme="light"]) {
+        --bg: #161618; --chrome: #161618; --bar: #242427; --sheet: #1c1c1f; --cell: #212124; --paper: #26262a;
+        --line: #2e2e33; --line-2: #3a3a40; --head: #1f1f22; --head-on: #2a3346;
+        --text: #ededed; --muted: #a0a0a6; --faint: #6e6e75; --ink: #f2f2f2;
+        --accent: #4c8dff; --accent-soft: rgba(76, 141, 255, .16); --accent-rgb: 76, 141, 255;
+        --sel: #ff5a4e; --btn: #f2f2f2; --btn-text: #111111; --note: #3b3520;
+        --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.45);
+        color-scheme: dark;
       }
     }
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    body {
-      margin: 0; background: var(--bg); color: var(--text);
-      font-family: Inter, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
-      -webkit-font-smoothing: antialiased; line-height: 1.55;
+    :root[data-theme="dark"] {
+      --bg: #161618; --chrome: #161618; --bar: #242427; --sheet: #1c1c1f; --cell: #212124; --paper: #26262a;
+      --line: #2e2e33; --line-2: #3a3a40; --head: #1f1f22; --head-on: #2a3346;
+      --text: #ededed; --muted: #a0a0a6; --faint: #6e6e75; --ink: #f2f2f2;
+      --accent: #4c8dff; --accent-soft: rgba(76, 141, 255, .16); --accent-rgb: 76, 141, 255;
+      --sel: #ff5a4e; --btn: #f2f2f2; --btn-text: #111111; --note: #3b3520;
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 30px rgba(0,0,0,.45);
+      color-scheme: dark;
     }
-    a { color: var(--accent); text-decoration: none; }
-    a:hover { text-decoration: underline; }
-    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
 
-    /* Nav */
-    nav { position: sticky; top: 0; z-index: 10; backdrop-filter: saturate(180%) blur(18px);
-          -webkit-backdrop-filter: saturate(180%) blur(18px); background: color-mix(in srgb, var(--bg) 72%, transparent);
-          border-bottom: 1px solid var(--line); }
-    nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--text); font-size: 17px; }
-    .brand img { width: 30px; height: 30px; }
-    .brand:hover { text-decoration: none; }
-    .navlinks { display: flex; gap: 28px; align-items: center; font-size: 14px; }
-    .navlinks a { color: var(--muted); }
-    .navlinks a:hover { color: var(--text); text-decoration: none; }
-    .navlinks a.btn-primary, .navlinks a.btn-primary:hover { color: #fff; }
-    .btn { display: inline-flex; align-items: center; gap: 10px; border-radius: 999px; font-weight: 600;
-           padding: 14px 26px; font-size: 16px; transition: transform .15s ease, box-shadow .15s ease, background .15s ease; }
-    .btn:hover { text-decoration: none; transform: translateY(-1px); }
-    .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 8px 24px var(--glow); }
-    .btn-primary:hover { box-shadow: 0 12px 32px var(--glow); }
-    .btn-ghost { color: var(--text); border: 1px solid var(--line); background: var(--card); }
-    .btn-small { padding: 8px 16px; font-size: 14px; }
-    @media (max-width: 760px) { .navlinks a:not(.btn) { display: none; } }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text); font-family: var(--ui); font-size: 14px;
+      -webkit-font-smoothing: antialiased; overflow: hidden;
+    }
+    a { color: inherit; }
+    button { font: inherit; color: inherit; }
+    .app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+
+    /* Title bar */
+    .titlebar { display: flex; align-items: center; gap: 14px; padding: 10px 16px 4px; background: var(--chrome); }
+    .titlebar .logo { width: 40px; height: 40px; border-radius: 10px; flex: none; }
+    .doc { min-width: 0; flex: 1; }
+    .doc-top { display: flex; align-items: baseline; gap: 10px; white-space: nowrap; }
+    .doc-name { font-size: 19px; font-weight: 500; letter-spacing: -.01em; }
+    .star { color: var(--muted); font-size: 14px; cursor: pointer; background: none; border: 0; padding: 0; }
+    .star.on { color: #e8a400; }
+    .saved { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; }
+    .menus { display: flex; gap: 2px; margin: 2px 0 0 -8px; }
+    .menus a { padding: 3px 8px; border-radius: 6px; text-decoration: none; font-size: 14px; }
+    .menus a:hover { background: var(--bar); }
+    .people { display: flex; align-items: center; }
+    .person { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 600;
+              color: #fff; border: 2px solid var(--chrome); margin-left: -7px; }
+    .person:nth-child(1) { background: #111; } .person:nth-child(2) { background: #1f6feb; } .person:nth-child(3) { background: #e8730c; }
+    .download { display: inline-flex; align-items: center; gap: 8px; background: var(--btn); color: var(--btn-text); text-decoration: none;
+                font-weight: 600; padding: 9px 18px; border-radius: 999px; white-space: nowrap; }
+    .download:hover { opacity: .88; }
+    .download svg { width: 16px; height: 16px; }
+
+    /* Toolbar */
+    .toolbar { display: flex; align-items: center; gap: 4px; margin: 6px 8px 0; height: 40px; padding: 0 12px; background: var(--bar);
+               border-radius: 20px; color: var(--muted); font-size: 13.5px; overflow: hidden; white-space: nowrap; }
+    .toolbar .t { padding: 4px 9px; border-radius: 6px; }
+    .toolbar .sep { width: 1px; height: 20px; background: var(--line-2); margin: 0 6px; flex: none; }
+    .toolbar .listen { display: inline-flex; align-items: center; gap: 8px; color: var(--text); font-weight: 500; background: none;
+                       border: 0; cursor: pointer; padding: 4px 10px; border-radius: 8px; }
+    .toolbar .listen:hover { background: var(--line); }
+    .live { width: 8px; height: 8px; border-radius: 50%; background: #20b55a; animation: live 1.8s infinite; }
+    .paused .live { background: var(--faint); animation: none; }
+    @keyframes live { 0% { box-shadow: 0 0 0 0 rgba(32,181,90,.6); } 70%, 100% { box-shadow: 0 0 0 7px rgba(32,181,90,0); } }
+    .sens { display: inline-flex; align-items: center; gap: 8px; }
+    .sens i { display: inline-block; width: 70px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--text) 55%, var(--line-2) 55%); }
+
+    /* Formula bar */
+    .fxbar { display: flex; align-items: stretch; height: 30px; margin-top: 6px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+             background: var(--chrome); font-size: 13px; flex: none; }
+    .ref { width: 92px; padding: 0 10px; display: flex; align-items: center; border-right: 1px solid var(--line); font-family: var(--mono); }
+    .fx { width: 36px; display: flex; align-items: center; justify-content: center; color: var(--faint); font-style: italic; font-family: Georgia, serif;
+          border-right: 1px solid var(--line); }
+    .formula { flex: 1; min-width: 0; display: block; line-height: 28px; padding: 0 12px; font-family: var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .formula b { color: var(--accent); font-weight: 600; }
+
+    /* Sheet */
+    .scroller { flex: 1; overflow-y: auto; overflow-x: hidden; position: relative; background: var(--sheet); overscroll-behavior: contain; }
+    .sheet { display: grid; grid-template-columns: 46px minmax(0, 1fr); min-height: 100%; }
+    .corner, .colheads { position: sticky; top: 0; z-index: 9; height: var(--rh); background: var(--head); border-bottom: 1px solid var(--line-2); }
+    .corner { border-right: 1px solid var(--line-2); }
+    .colheads { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+    .colheads span { display: grid; place-items: center; font-size: 11.5px; color: var(--muted); border-right: 1px solid var(--line); }
+    .colheads span.on, .rowheads span.on { background: var(--head-on); color: var(--text); font-weight: 600; }
+    .rowheads { background: var(--head); border-right: 1px solid var(--line-2); }
+    .rowheads span { display: grid; place-items: center; height: var(--rh); font-size: 11.5px; color: var(--muted); border-bottom: 1px solid var(--line); }
+
+    .cells { position: relative; min-width: 0; padding-bottom: calc(var(--rh) * 6);
+             background-image: linear-gradient(to right, var(--line) 1px, transparent 1px), linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+             background-size: calc(100% / var(--n)) var(--rh); background-position: -1px -1px; cursor: cell; }
+    #ripple { position: sticky; top: var(--rh); display: block; width: 100%; pointer-events: none; z-index: 0; }
+
+    .band { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); align-items: start; }
+    .c { min-width: 0; padding: 0 9px; font-family: var(--mono); font-size: 13px; line-height: var(--rh); }
+    .c p { margin: 0; }
+    .merged { background: var(--cell); box-shadow: inset 0 0 0 1px var(--line); }
+    .muted { color: var(--muted); }
+    .faint { color: var(--faint); }
+    .r1 { padding-top: var(--rh); } .r2 { padding-top: calc(var(--rh) * 2); }
+    .b1 { padding-bottom: var(--rh); }
+    .tag { display: block; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+    .flush { padding: 0 !important; }
+    .end { text-align: right; } .narrow .end { text-align: left; }
 
     /* Hero */
-    .hero { position: relative; text-align: center; padding: 72px 0 56px; overflow: hidden; isolation: isolate;
-            cursor: pointer; -webkit-tap-highlight-color: transparent; }
-    .hero a, .hero .demo { cursor: auto; }
-    .hero a { cursor: pointer; }
+    .pixels { display: grid; width: max-content; margin: var(--rh) 0 var(--rh) 4px; }
+    .pixels i { width: var(--px, 12px); height: var(--px, 12px); box-shadow: inset 0 0 0 .5px var(--line); }
+    .pixels i.on { background: var(--ink); box-shadow: none; }
+    .pixels i.on.blue { background: var(--accent); }
+    .pixels.hit i.on { animation: pop .5s ease-out both; animation-delay: var(--d); }
+    @keyframes pop { 30% { transform: translateY(-5px); } 60% { transform: translateY(1px); } }
+    .headline { font-family: var(--ui); font-size: 44px; line-height: calc(var(--rh) * 2); letter-spacing: -.035em; font-weight: 600; margin: 0; }
+    .headline span { color: var(--muted); }
+    .ctas { display: flex; flex-wrap: wrap; margin-top: var(--rh); }
+    .cellbtn { display: inline-flex; align-items: center; gap: 8px; height: calc(var(--rh) * 2); padding: 0 18px; text-decoration: none;
+               font-family: var(--mono); font-size: 13px; border: 1px solid var(--line-2); background: var(--paper); margin-right: -1px; }
+    .cellbtn:hover { border-color: var(--text); position: relative; z-index: 1; }
+    .cellbtn.primary { background: var(--btn); color: var(--btn-text); border-color: var(--btn); font-weight: 600; }
+    .cellbtn svg { width: 15px; height: 15px; }
 
-    /* Fabric: an interactive silk surface behind the hero. Click it like a knock. */
-    #fabric { position: absolute; inset: -18px; width: calc(100% + 36px); height: calc(100% + 36px); z-index: -2;
-              display: block; filter: blur(5px); }
-    .veil { position: absolute; inset: 0; z-index: -1; pointer-events: none;
-            background:
-              radial-gradient(ellipse 44% 46% at 50% 44%, color-mix(in srgb, var(--bg) 62%, transparent) 0%, transparent 74%),
-              linear-gradient(to bottom, transparent 70%, var(--bg) 100%); }
-    .fabric-hint { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 26px; padding: 7px 14px;
-                   border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--text);
-                   background: color-mix(in srgb, var(--card) 70%, transparent); border: 1px solid var(--line);
-                   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: var(--shadow);
-                   transition: opacity .4s ease; }
-    .fabric-hint .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent);
-                        box-shadow: 0 0 0 0 var(--glow); animation: pulse 1.8s ease-out infinite; }
-    @keyframes pulse { 0% { box-shadow: 0 0 0 0 var(--glow); } 100% { box-shadow: 0 0 0 12px transparent; } }
-    .knock-ring { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%;
-                  border: 2px solid var(--accent); pointer-events: none; z-index: 3; animation: knockring .7s ease-out forwards; }
-    @keyframes knockring { from { transform: scale(.4); opacity: .9; } to { transform: scale(5); opacity: 0; } }
-    .knock-pill { position: absolute; z-index: 4; transform: translate(-50%, -100%); pointer-events: none; white-space: nowrap;
-                  padding: 10px 16px; border-radius: 14px; font-size: 15px; font-weight: 600; color: var(--text);
-                  background: color-mix(in srgb, var(--card) 82%, transparent); border: 1px solid var(--line);
-                  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: var(--shadow);
-                  animation: pill 2.2s ease forwards; }
-    .knock-pill small { display: block; font-size: 12px; font-weight: 500; color: var(--muted); }
-    @keyframes pill { 0% { opacity: 0; margin-top: 6px; } 12% { opacity: 1; margin-top: -10px; }
-                      75% { opacity: 1; margin-top: -14px; } 100% { opacity: 0; margin-top: -24px; } }
-    .icon-stage { position: relative; width: 180px; height: 180px; margin: 0 auto 36px; }
-    .icon-stage img { position: relative; width: 180px; height: 180px; z-index: 2; animation: float 6s ease-in-out infinite;
-                      filter: drop-shadow(0 24px 40px rgba(0,0,0,.25)); }
-    .ring { position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; border-radius: 50%;
-            border: 2px solid var(--accent); transform: translate(-50%,-50%) scale(.6); opacity: 0;
-            animation: ripple 3.2s ease-out infinite; z-index: 1; }
-    .ring:nth-child(2) { animation-delay: .35s; } .ring:nth-child(3) { animation-delay: 1.6s; } .ring:nth-child(4) { animation-delay: 1.95s; }
-    @keyframes ripple { 0% { transform: translate(-50%,-50%) scale(.6); opacity: .7; } 100% { transform: translate(-50%,-50%) scale(2.9); opacity: 0; } }
-    @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-    h1 { font-size: clamp(42px, 7vw, 80px); line-height: 1.04; letter-spacing: -0.035em; margin: 0 0 22px; font-weight: 800; }
-    h1 .grad { background: linear-gradient(120deg, var(--accent), var(--accent-2) 60%, #bf5af2);
-               -webkit-background-clip: text; background-clip: text; color: transparent; }
-    .lead { font-size: clamp(18px, 2.2vw, 22px); color: var(--muted); max-width: 680px; margin: 0 auto 34px; }
-    .cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
-    .meta { margin-top: 18px; font-size: 13px; color: var(--muted); }
+    .wave span { display: block; white-space: nowrap; font-size: 12.5px; animation: wave 2.6s ease-in-out infinite; animation-delay: calc(var(--i) * -.16s); }
+    @keyframes wave { 0%, 100% { opacity: .12; font-weight: 400; } 50% { opacity: 1; font-weight: 700; } }
 
-    /* Demo */
-    .demo { margin: 64px auto 0; max-width: 760px; }
-    .mac { position: relative; margin: 0 auto; width: min(640px, 92%); }
-    .screen { aspect-ratio: 16/10; border-radius: 18px 18px 6px 6px; background: linear-gradient(160deg, #1c1c24, #0d0d12);
-              border: 10px solid #2a2a31; position: relative; overflow: hidden; box-shadow: var(--shadow); }
-    .screen::before { content: ""; position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 18%; height: 14px;
-                      background: #2a2a31; border-radius: 0 0 10px 10px; }
-    .toast { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; color: #f5f5f7; width: 90%; }
-    .toast .knock { font-size: clamp(14px, 2vw, 18px); color: #a1a1a6; letter-spacing: .02em; margin-bottom: 8px; }
-    .toast .action { font-size: clamp(22px, 4vw, 38px); font-weight: 700; letter-spacing: -.02em; transition: opacity .35s ease; }
-    .base { height: 16px; margin: 0 -6%; background: linear-gradient(#d7d8dc, #b5b7bd); border-radius: 0 0 16px 16px; position: relative; }
-    @media (prefers-color-scheme: dark) { .base { background: linear-gradient(#5b5c63, #3c3d43); } }
-    .base::after { content: ""; position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: 16%; height: 6px;
-                   background: rgba(0,0,0,.12); border-radius: 0 0 8px 8px; }
-    .tap { position: absolute; bottom: -2px; width: 18px; height: 18px; border-radius: 50%; background: var(--accent);
-           transform: translate(-50%, 50%); opacity: 0; box-shadow: 0 0 0 0 var(--glow); }
-    .tap.on { animation: tap .7s ease-out; }
-    @keyframes tap { 0% { opacity: 1; box-shadow: 0 0 0 0 var(--glow); } 100% { opacity: 0; box-shadow: 0 0 0 40px transparent; } }
+    .object { position: relative; z-index: 2; box-shadow: var(--shadow); }
+    .screen { color: #f2f2f2; height: calc(var(--rh) * 14); overflow: hidden; position: relative;
+              background: radial-gradient(120% 90% at 50% 0%, #22252f 0%, #0e0f13 70%); }
+    .screen .top { position: absolute; left: 16px; right: 16px; top: 14px; display: flex; justify-content: space-between; align-items: center;
+                   font-family: var(--mono); font-size: 13px; font-weight: 700; letter-spacing: .06em; }
+    .screen .top small { font-size: 10.5px; letter-spacing: .16em; color: #b9bcc6; display: inline-flex; align-items: center; gap: 6px; }
+    .screen .top small::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #ff4b3e; }
+    .screen .mid { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 0 16px; }
+    .dots { display: flex; gap: 12px; justify-content: center; margin-bottom: 16px; }
+    .dots i { width: 14px; height: 14px; border-radius: 50%; background: #f2f2f2; opacity: .16; transition: opacity .2s; }
+    .dots i.on { opacity: 1; }
+    .screen .act { font-family: var(--ui); font-size: clamp(24px, 3.2vw, 40px); font-weight: 600; letter-spacing: -.02em; line-height: 1.2; transition: opacity .25s, transform .25s; }
+    .screen .act.swap { opacity: 0; transform: translateY(6px); }
+    .screen .heard { font-family: var(--mono); font-size: 12px; color: #9a9ea9; margin-top: 10px; letter-spacing: .04em; }
+    .screen .bottom { position: absolute; left: 16px; bottom: 12px; font-family: var(--mono); font-size: 11.5px; color: #c9ccd4;
+                      background: rgba(255,255,255,.08); padding: 3px 8px; border-radius: 4px; }
 
-    /* Sections */
-    section { padding: 96px 0; }
-    .eyebrow { text-transform: uppercase; letter-spacing: .14em; font-size: 12px; font-weight: 700; color: var(--accent); margin-bottom: 12px; }
-    h2 { font-size: clamp(32px, 4.6vw, 52px); letter-spacing: -0.03em; line-height: 1.08; margin: 0 0 18px; font-weight: 800; }
-    .sub { color: var(--muted); font-size: 19px; max-width: 640px; margin: 0 0 48px; }
-    .center { text-align: center; } .center .sub { margin-left: auto; margin-right: auto; }
+    .card { background: var(--paper); padding: 14px 16px; transform: rotate(1deg); margin: 12px 6px 0 2px; }
+    .card h4 { margin: 0 0 4px; font-family: var(--mono); font-size: 13px; }
+    .card .tag { font-size: 10px; margin-top: 10px; }
+    .card ul { list-style: none; padding: 0; margin: 2px 0 0; font-family: var(--mono); font-size: 12px; line-height: 20px; }
+    .card li { display: flex; justify-content: space-between; gap: 10px; }
+    .card li em { font-style: normal; color: var(--muted); }
 
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px; }
-    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; box-shadow: var(--shadow); }
-    .card h3 { margin: 16px 0 8px; font-size: 19px; letter-spacing: -.01em; }
-    .card p { margin: 0; color: var(--muted); font-size: 15px; }
-    .ico { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
-           background: linear-gradient(140deg, color-mix(in srgb, var(--accent) 18%, transparent), color-mix(in srgb, var(--accent-2) 18%, transparent)); color: var(--accent); }
-    .ico svg { width: 24px; height: 24px; }
+    /* Big tab-like cells */
+    .big { display: block; font-family: var(--mono); font-size: clamp(18px, 2vw, 26px); line-height: calc(var(--rh) * 3); padding: 0 12px; text-decoration: none;
+           background: var(--cell); box-shadow: inset 0 0 0 1px var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .big:hover, .big.on { box-shadow: inset 0 0 0 2px var(--sel); background: var(--paper); }
 
-    /* Guard spotlight */
-    .split { display: grid; grid-template-columns: 1.05fr .95fr; gap: 56px; align-items: center; }
-    @media (max-width: 860px) { .split { grid-template-columns: 1fr; } }
-    .ticks { list-style: none; padding: 0; margin: 0 0 32px; }
-    .ticks li { padding-left: 32px; position: relative; margin: 12px 0; color: var(--muted); font-size: 17px; }
-    .ticks li b { color: var(--text); font-weight: 600; }
-    .ticks li::before { content: ""; position: absolute; left: 0; top: 5px; width: 18px; height: 18px; border-radius: 50%;
-                        background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center/12px no-repeat; }
-    .phone { width: min(340px, 100%); margin: 0 auto; border-radius: 44px; padding: 14px; background: linear-gradient(160deg, #2b2b33, #121217);
-             box-shadow: var(--shadow); }
-    .phone-in { border-radius: 32px; min-height: 420px; padding: 54px 14px 20px;
-                background: radial-gradient(120% 80% at 50% 0%, #3a2d6b 0%, #14121f 60%), #14121f; color: #fff; position: relative; }
-    .clock { text-align: center; font-size: 64px; font-weight: 300; letter-spacing: -.02em; margin-bottom: 26px; }
-    .notif { background: rgba(255,255,255,.14); backdrop-filter: blur(20px); border-radius: 20px; padding: 14px; display: flex; gap: 12px; margin-bottom: 10px; }
-    .notif .app { width: 38px; height: 38px; border-radius: 10px; background: #fff url("assets/icon.png") center/cover; flex: none; }
-    .notif b { display: block; font-size: 14px; } .notif span { font-size: 13px; color: rgba(255,255,255,.8); }
-    .notif .photo { margin-top: 10px; height: 110px; border-radius: 12px; background: linear-gradient(135deg, #4b4f63, #262836); position: relative; overflow: hidden; }
-    .notif .photo::after { content: ""; position: absolute; left: 50%; bottom: -20px; transform: translateX(-50%); width: 90px; height: 110px;
-                           border-radius: 50% 50% 40% 40%; background: rgba(0,0,0,.35); filter: blur(2px); }
+    .sec-title { font-family: var(--ui); font-size: 30px; line-height: calc(var(--rh) * 2); letter-spacing: -.025em; font-weight: 600; margin: 0; }
+    .th { font-weight: 600; background: var(--head); box-shadow: inset 0 -1px 0 var(--line-2); font-size: 12px; letter-spacing: .02em; }
+    .num { color: var(--muted); }
+    .row-hover:hover > .c:not(.th) { background-color: var(--accent-soft); }
 
-    /* Steps */
-    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; counter-reset: step; }
-    @media (max-width: 860px) { .steps { grid-template-columns: 1fr; } }
-    .step { position: relative; }
-    .step::before { counter-increment: step; content: counter(step); display: grid; place-items: center; width: 40px; height: 40px;
-                    border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; margin-bottom: 6px; }
-    .note { margin-top: 24px; padding: 18px 22px; border-radius: 16px; border: 1px dashed var(--line); color: var(--muted); font-size: 15px; background: var(--bg-2); }
+    .check { display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 3px; background: var(--accent); color: #fff;
+             font-size: 10px; line-height: 14px; font-family: var(--ui); vertical-align: -2px; margin-right: 10px; }
+    .indent { padding-left: 24px; }
 
-    /* Privacy band */
-    .band { background: var(--bg-2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    /* Phone object */
+    .phone { background: linear-gradient(160deg, #3a3550, #1c2233 60%, #12151f); color: #fff; padding: var(--rh) 14px; height: calc(var(--rh) * 13); overflow: hidden; }
+    .phone .clock { font-family: var(--ui); text-align: center; font-size: 52px; font-weight: 300; line-height: calc(var(--rh) * 3); margin-bottom: 12px; }
+    .notif { background: rgba(255,255,255,.14); border-radius: 16px; padding: 10px 12px; display: flex; gap: 10px; margin-bottom: 8px; font-family: var(--ui); }
+    .notif img { width: 34px; height: 34px; border-radius: 9px; flex: none; background: #fff; }
+    .notif div { min-width: 0; flex: 1; }
+    .notif b { display: block; font-size: 13px; line-height: 18px; } .notif span { display: block; font-size: 12.5px; line-height: 17px; color: rgba(255,255,255,.82); }
+    .notif small { float: right; font-size: 11px; color: rgba(255,255,255,.6); font-weight: 400; }
 
-    /* FAQ */
-    details { border-bottom: 1px solid var(--line); padding: 20px 0; }
-    summary { cursor: pointer; font-weight: 600; font-size: 18px; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
-    summary::-webkit-details-marker { display: none; }
-    summary::after { content: "+"; color: var(--muted); font-weight: 400; font-size: 24px; line-height: 1; }
-    details[open] summary::after { content: "–"; }
-    details p { color: var(--muted); margin: 12px 0 0; max-width: 760px; }
-    .faq { max-width: 820px; margin: 0 auto; }
+    /* Cell comment */
+    .comment { position: relative; background: var(--note); padding: 12px 14px; font-family: var(--ui); font-size: 13.5px; line-height: 20px; transform: rotate(-.8deg); }
+    .comment::before { content: ""; position: absolute; left: 0; top: 0; border: 6px solid transparent; border-left-color: #e5a900; border-top-color: #e5a900; }
+    .comment .tag { margin-bottom: 4px; }
+    .codey { font-family: var(--mono); font-size: 12.5px; background: var(--paper); padding: 1px 6px; border: 1px solid var(--line); border-radius: 4px; }
 
-    /* Final CTA + footer */
-    .final { text-align: center; padding: 110px 0; position: relative; overflow: hidden; }
-    .final::before { content: ""; position: absolute; inset: auto -10% -60% -10%; height: 520px; z-index: -1;
-                     background: radial-gradient(50% 50% at 50% 50%, var(--glow), transparent 70%); opacity: .5; }
-    .final img { width: 96px; height: 96px; margin-bottom: 18px; }
-    footer { border-top: 1px solid var(--line); padding: 36px 0 48px; color: var(--muted); font-size: 14px; }
-    footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
-    footer a { color: var(--muted); } footer a:hover { color: var(--text); }
+    /* Selection, pills, cursors */
+    #sel { position: absolute; z-index: 5; border: 2px solid var(--sel); pointer-events: none; transition: left .08s, top .08s; }
+    #sel::after { content: ""; position: absolute; right: -4px; bottom: -4px; width: 6px; height: 6px; background: var(--sel); border: 1px solid var(--sheet); }
+    .pill { position: absolute; z-index: 8; transform: translate(-50%, -100%); pointer-events: none; white-space: nowrap; font-family: var(--mono);
+            font-size: 13px; font-weight: 600; background: var(--btn); color: var(--btn-text); padding: 7px 12px; border-radius: 6px;
+            animation: pill 1.6s ease forwards; }
+    .pill small { display: block; font-weight: 400; opacity: .7; font-size: 11px; }
+    @keyframes pill { 0% { opacity: 0; margin-top: 4px; } 12% { opacity: 1; margin-top: -8px; } 75% { opacity: 1; margin-top: -10px; } 100% { opacity: 0; margin-top: -18px; } }
+    .cursor { position: absolute; z-index: 7; left: 0; top: 0; pointer-events: none; transition: transform 1.6s cubic-bezier(.45,.05,.25,1); }
+    .cursor svg { width: 18px; height: 18px; display: block; filter: drop-shadow(0 1px 1px rgba(0,0,0,.3)); }
+    .cursor span { position: absolute; left: 14px; top: 16px; color: #fff; font-size: 11.5px; font-weight: 500; padding: 2px 7px; border-radius: 4px; white-space: nowrap; }
+    .cursor.tap svg { animation: tapc .16s ease 3; }
+    @keyframes tapc { 50% { transform: scale(.75); } }
 
-    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+    /* Sheet tabs */
+    .tabs { display: flex; align-items: center; min-height: 42px; border-top: 1px solid var(--line); background: var(--chrome); padding: 0 8px env(safe-area-inset-bottom);
+            gap: 2px; flex: none; }
+    .tabs .icon { width: 34px; height: 34px; display: grid; place-items: center; color: var(--muted); font-size: 18px; flex: none; }
+    .tablist { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; }
+    .tablist::-webkit-scrollbar { display: none; }
+    .tab { border: 0; background: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; white-space: nowrap; color: var(--muted); font-size: 14px; }
+    .tab::after { content: " ▾"; font-size: 10px; opacity: .6; }
+    .tab:hover { background: var(--bar); }
+    .tab.on { background: var(--bar); color: var(--text); font-weight: 600; }
+    .tabs .meta { color: var(--muted); font-size: 12.5px; padding: 0 8px; white-space: nowrap; }
+
+    .toast { position: fixed; left: 24px; bottom: 58px; z-index: 20; background: #111; color: #fff; padding: 12px 16px; border-radius: 6px; font-size: 14px;
+             box-shadow: 0 8px 30px rgba(0,0,0,.25); transition: opacity .4s, transform .4s; max-width: calc(100vw - 48px); }
+    .toast.hide { opacity: 0; transform: translateY(8px); pointer-events: none; }
+    :root[data-theme="dark"] .toast { background: #f2f2f2; color: #111; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .toast { background: #f2f2f2; color: #111; } }
+
+    .skip { position: absolute; left: -9999px; }
+    .skip:focus { left: 12px; top: 12px; z-index: 50; background: var(--paper); padding: 8px 12px; }
+    a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .narrow .thead, .narrow .wide-only { display: none; }
+
+    @media (max-width: 900px) {
+      .menus, .people, .toolbar .hide-s { display: none; }
+      .headline { font-size: 34px; }
+    }
+    @media (max-width: 640px) {
+      .toolbar, .saved, .tabs .meta, .tabs .icon { display: none; }
+      .titlebar { padding: 10px 16px 8px; }
+      .titlebar .logo { width: 34px; height: 34px; }
+      .doc-name { font-size: 17px; }
+      .download { padding: 8px 14px; font-size: 13px; }
+      .sheet { grid-template-columns: 30px minmax(0, 1fr); }
+      .ref { width: 60px; }
+      .headline { font-size: 30px; }
+      .sec-title { font-size: 25px; }
+      .card, .comment { transform: none; margin: 0; }
+      .toast { left: 16px; right: 16px; bottom: 54px; }
+      .screen { height: calc(var(--rh) * 11); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .wave span { opacity: .5; }
+    }
   </style>
 </head>
 <body>
-  <nav>
-    <div class="wrap">
-      <a class="brand" href="#"><img src="assets/icon.png" alt="">KnockSense</a>
-      <div class="navlinks">
-        <a href="#features">Features</a>
-        <a href="#guard">Laptop Guard</a>
-        <a href="#install">Install</a>
-        <a href="#faq">FAQ</a>
-        <a class="btn btn-primary btn-small" href="https://github.com/Dig1nt1/KnockSense/releases/download/latest/KnockSense.zip">Download</a>
-      </div>
-    </div>
-  </nav>
+<a class="skip" href="#features">Skip to content</a>
+<div class="app">
 
-  <header class="hero" id="hero">
-    <canvas id="fabric" aria-hidden="true"></canvas>
-    <div class="veil" aria-hidden="true"></div>
-    <div class="wrap">
-      <div class="fabric-hint" id="fabric-hint"><span class="dot"></span>Knock on the fabric: click it twice</div>
-      <div class="icon-stage" aria-hidden="true">
-        <span class="ring"></span><span class="ring"></span><span class="ring"></span><span class="ring"></span>
-        <img src="assets/icon.png" alt="">
+  <header class="titlebar">
+    <img class="logo" src="assets/icon.png" alt="">
+    <div class="doc">
+      <div class="doc-top">
+        <span class="doc-name">KnockSense</span>
+        <button class="star" id="star" aria-label="Star">☆</button>
+        <span class="saved">Nothing recorded · everything stays on your Mac</span>
       </div>
-      <h1>Knock on your Mac.<br><span class="grad">It does the rest.</span></h1>
-      <p class="lead">KnockSense turns knocks on your MacBook into actions. Double-knock to play music, triple-knock for Mission Control, knock on the lid to lock the screen. No keys, no clicks.</p>
-      <div class="cta">
-        <a class="btn btn-primary" href="https://github.com/Dig1nt1/KnockSense/releases/download/latest/KnockSense.zip">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.8-3-.8C7 7.3 5.6 8.2 4.8 9.6c-1.7 2.9-.4 7.2 1.2 9.5.8 1.1 1.7 2.4 2.9 2.4 1.2-.1 1.6-.8 3-.8s1.8.8 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.6-1-2.6-3.9zM14.1 5.6c.6-.8 1.1-1.8 1-2.9-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.8 1 .1 2.1-.5 2.7-1.3z"/></svg>
-          Download for Mac
-        </a>
-        <a class="btn btn-ghost" href="https://github.com/Dig1nt1/KnockSense">View on GitHub</a>
-      </div>
-      <p class="meta">Free · macOS 13 Ventura or later · Apple Silicon (M1 and newer)</p>
-
-      <div class="demo" aria-hidden="true">
-        <div class="mac">
-          <div class="screen">
-            <div class="toast"><div class="knock" id="demo-knock">knock knock</div><div class="action" id="demo-action">▶︎ Play / Pause</div></div>
-          </div>
-          <div class="base"></div>
-        </div>
-      </div>
+      <nav class="menus" aria-label="Sections">
+        <a href="#features" data-go="features">Features</a>
+        <a href="#patterns" data-go="patterns">Knocks</a>
+        <a href="#guard" data-go="guard">Laptop Guard</a>
+        <a href="#install" data-go="install">Install</a>
+        <a href="#privacy" data-go="privacy">Privacy</a>
+        <a href="#faq" data-go="faq">Help</a>
+        <a href="https://github.com/Dig1nt1/KnockSense">GitHub</a>
+      </nav>
     </div>
+    <div class="people" aria-hidden="true"><span class="person">K</span><span class="person">P</span><span class="person">L</span></div>
+    <a class="download" href="https://github.com/Dig1nt1/KnockSense/releases/download/latest/KnockSense.zip">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Download</a>
   </header>
 
-  <section id="features">
-    <div class="wrap">
-      <div class="eyebrow">Features</div>
-      <h2>Your knuckles are the new shortcut.</h2>
-      <p class="sub">Small app, surprisingly clever. KnockSense lives in your menu bar and listens for one thing: you knocking on your Mac.</p>
-      <div class="grid">
-        <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="12" r="2"/></svg></div>
-          <h3>Knock patterns</h3><p>Once, twice, three or four times. Each pattern does something different.</p></div>
-        <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/><circle cx="8" cy="10" r="1.5"/><circle cx="16" cy="10" r="1.5"/></svg></div>
-          <h3>Knock areas</h3><p>Teach it your spots: palm rest, lid, side. Knock in different places for different actions.</p></div>
-        <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></div>
-          <h3>Any action</h3><p>Play/pause, volume, lock screen, screenshots to the clipboard, Mission Control, any app, website, Shortcut, AppleScript or shell command.</p></div>
-        <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg></div>
-          <h3>Works during movies</h3><p>Knocks stand out even over a loud film or music, so you can pause without hunting for the keyboard.</p></div>
-        <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M4 4l16 16"/></svg></div>
-          <h3>Ignores the noise</h3><p>Doors, claps and footsteps don't count. Teach it your knock, and press “That wasn't me” to make it smarter.</p></div>
-        <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><rect x="9" y="11" width="6" height="5" rx="1"/><path d="M10 11V9a2 2 0 0 1 4 0v2"/></svg></div>
-          <h3>Laptop Guard</h3><p>Leaving your Mac? Arm it. If someone touches it, you get a photo, a siren and an alert on your phone.</p></div>
-        <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg></div>
-          <h3>One-click updates</h3><p>Press “Check for Updates” and KnockSense downloads, verifies and installs the newest version by itself.</p></div>
-        <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h3l3-8 4 16 3-8h5"/></svg></div>
-          <h3>Motion sensor (beta)</h3><p>On supported MacBooks, feel knocks through the built-in motion sensor, with the microphone switched off.</p></div>
-      </div>
-    </div>
-  </section>
+  <div class="toolbar">
+    <span class="t" aria-hidden="true">↶</span><span class="t" aria-hidden="true">↷</span><span class="sep"></span>
+    <span class="t" aria-hidden="true">100%</span><span class="sep hide-s"></span>
+    <span class="t hide-s" aria-hidden="true">2×</span><span class="t hide-s" aria-hidden="true">3×</span><span class="t hide-s" aria-hidden="true">4×</span><span class="sep hide-s"></span>
+    <span class="t hide-s" aria-hidden="true">Geist Mono ▾</span><span class="t hide-s" aria-hidden="true"><b>B</b></span><span class="t hide-s" aria-hidden="true"><i>I</i></span><span class="sep hide-s"></span>
+    <span class="t sens hide-s" aria-hidden="true">Sensitivity <i></i></span><span class="sep hide-s"></span>
+    <button class="listen" id="listen" aria-pressed="true"><span class="live"></span><span id="listen-label">Listening for knocks</span></button>
+  </div>
 
-  <section id="guard" class="band">
-    <div class="wrap split">
-      <div>
-        <div class="eyebrow">Laptop Guard</div>
-        <h2>Leave your Mac. Keep an eye on it.</h2>
-        <p class="sub">Stepping away in a café or library? Arm Laptop Guard from the menu bar and walk away.</p>
-        <ul class="ticks">
-          <li><b>Notices everything:</b> the trackpad or keyboard being touched, the charger being unplugged, the lid closing.</li>
-          <li><b>Instant photo</b> of the moment just before someone reached for your Mac.</li>
-          <li><b>Loud siren</b> at full volume through the Mac's own speakers, even if headphones were connected.</li>
-          <li><b>Alert on your iPhone</b> with the photo, through the free ntfy app.</li>
-          <li><b>Disarm with Touch ID.</b> Just unlock your Mac.</li>
-        </ul>
-      </div>
-      <div class="phone" aria-hidden="true">
-        <div class="phone-in">
-          <div class="clock">9:41</div>
-          <div class="notif"><div class="app"></div><div><b>Laptop Guard ALARM</b><span>Someone used the keyboard or trackpad. The alarm is sounding on your Mac.</span><div class="photo"></div></div></div>
-          <div class="notif"><div class="app"></div><div><b>KnockSense</b><span>Double knock → Play / Pause</span></div></div>
+  <div class="fxbar">
+    <div class="ref" id="ref">A1</div>
+    <div class="fx" aria-hidden="true">fx</div>
+    <div class="formula" id="formula" aria-live="polite">=KNOCK(<b>2</b>) → ▶︎ Play / Pause</div>
+  </div>
+
+  <main class="scroller" id="scroller">
+    <div class="sheet">
+      <div class="corner"></div>
+      <div class="colheads" id="colheads" aria-hidden="true"></div>
+      <div class="rowheads" id="rowheads" aria-hidden="true"></div>
+
+      <div class="cells" id="cells">
+        <canvas id="ripple" aria-hidden="true"></canvas>
+        <div id="sel"></div>
+
+        <!-- Hero -->
+        <section class="band" id="top">
+          <div class="c" data-span="5" data-fx='=LOGO("KnockSense")'>
+            <div class="pixels" id="pixels" role="img" aria-label="KnockSense"></div>
+          </div>
+          <div class="c r1" data-span="9" data-fx='=HEADLINE("Knock on your Mac.")'>
+            <h1 class="headline">Knock on your Mac.<br><span>It does the rest.</span></h1>
+            <p class="r1">KnockSense turns knocks on your MacBook into actions.</p>
+            <p>Double-knock to play music. Triple-knock for Mission Control. Knock on the lid to lock the screen.</p>
+            <p class="muted">No keys, no clicks. It lives in your menu bar.</p>
+            <div class="ctas">
+              <a class="cellbtn primary" href="https://github.com/Dig1nt1/KnockSense/releases/download/latest/KnockSense.zip">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Download for Mac</a>
+              <a class="cellbtn" href="https://github.com/Dig1nt1/KnockSense">View on GitHub ↗</a>
+            </div>
+            <p class="faint r1">Free · macOS 13 Ventura or later · Apple Silicon (M1 and newer)</p>
+          </div>
+        </section>
+
+        <section class="band b1">
+          <div class="c wave r1 wide-only" data-span="3" data-fx='=REPT("knock ", 2)' aria-hidden="true" id="wave"></div>
+          <div class="c flush" data-span="8" data-fx='=DEMO("knock → action")'>
+            <div class="object screen" id="screen">
+              <div class="top"><span>KNOCK → ACTION</span><small>LIVE</small></div>
+              <div class="mid"><div>
+                <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
+                <div class="act" id="demo-action">▶︎ Play / Pause</div>
+                <div class="heard" id="demo-heard">knock knock</div>
+              </div></div>
+              <div class="bottom" id="demo-meta">click any cell twice to knock</div>
+            </div>
+          </div>
+          <div class="c flush" data-span="3" data-fx='=INDEX(knocks, actions)'>
+            <div class="object card">
+              <h4>KnockSense Index</h4>
+              <span class="tag">To knock</span>
+              <ul><li>Twice <em>2×</em></li><li>Three times <em>3×</em></li><li>Four times <em>4×</em></li><li>On the lid <em>area</em></li></ul>
+              <span class="tag">To get</span>
+              <ul><li>Play / Pause</li><li>Mission Control</li><li>Lock Screen</li><li>Screenshot</li><li>Any app or Shortcut</li></ul>
+            </div>
+          </div>
+        </section>
+
+        <nav class="band b1" aria-label="Jump to">
+          <a class="big c" data-span="4" data-half href="#features" data-go="features">Features</a>
+          <a class="big c" data-span="4" data-half href="#guard" data-go="guard">Laptop Guard</a>
+          <a class="big c" data-span="3" data-half href="#install" data-go="install">Install</a>
+          <a class="big c" data-span="3" data-half href="#faq" data-go="faq">FAQ</a>
+        </nav>
+
+        <!-- Features -->
+        <section class="band" id="features">
+          <div class="c" data-span="14"><span class="tag">Features</span><h2 class="sec-title">Your knuckles are the new shortcut.</h2>
+            <p class="muted">Small app, surprisingly clever. It listens for one thing: you knocking on your Mac.</p></div>
+        </section>
+        <div class="band thead" data-table><div class="c th" data-span="1">No.</div><div class="c th" data-span="3">Feature</div><div class="c th" data-span="10">What it does</div></div>
+        <div class="band row-hover" data-table data-fx='=FEATURE(1)'><div class="c num" data-span="1">001</div><div class="c" data-span="3"><b>Knock patterns</b></div><div class="c merged" data-span="10">Once, twice, three or four times. Each pattern does something different.</div></div>
+        <div class="band row-hover" data-table data-fx='=FEATURE(2)'><div class="c num" data-span="1">002</div><div class="c" data-span="3"><b>Knock areas</b></div><div class="c merged" data-span="10">Teach it your spots: palm rest, lid, side. Knock in different places for different actions.</div></div>
+        <div class="band row-hover" data-table data-fx='=FEATURE(3)'><div class="c num" data-span="1">003</div><div class="c" data-span="3"><b>Any action</b></div><div class="c merged" data-span="10">Play/pause, volume, lock screen, screenshots to the clipboard, Mission Control, any app, website, Shortcut, AppleScript or shell command.</div></div>
+        <div class="band row-hover" data-table data-fx='=FEATURE(4)'><div class="c num" data-span="1">004</div><div class="c" data-span="3"><b>Teach My Knock</b></div><div class="c merged" data-span="10">Knock a few times on the same spot and KnockSense learns what your knock sounds like. Soft knocks count too.</div></div>
+        <div class="band row-hover" data-table data-fx='=FEATURE(5)'><div class="c num" data-span="1">005</div><div class="c" data-span="3"><b>Works during movies</b></div><div class="c merged" data-span="10">Knocks stand out even over a loud film or music, so you can pause without hunting for the keyboard.</div></div>
+        <div class="band row-hover" data-table data-fx='=FEATURE(6)'><div class="c num" data-span="1">006</div><div class="c" data-span="3"><b>Ignores the noise</b></div><div class="c merged" data-span="10">Doors, claps, drums and footsteps don't count. Press “That wasn't me” to make it smarter.</div></div>
+        <div class="band row-hover" data-table data-fx='=FEATURE(7)'><div class="c num" data-span="1">007</div><div class="c" data-span="3"><b>Sleeps with your screen</b></div><div class="c merged" data-span="10">Listening pauses when the display sleeps or the lid closes, and picks up again when you're back.</div></div>
+        <div class="band row-hover" data-table data-fx='=FEATURE(8)'><div class="c num" data-span="1">008</div><div class="c" data-span="3"><b>Laptop Guard</b></div><div class="c merged" data-span="10">Leaving your Mac? Arm it. If someone touches it, you get a photo, a siren and an alert on your phone.</div></div>
+        <div class="band row-hover b1" data-table data-fx='=FEATURE(9)'><div class="c num" data-span="1">009</div><div class="c" data-span="3"><b>One-click updates</b></div><div class="c merged" data-span="10">Press “Check for Updates” and KnockSense downloads, verifies and installs the newest version by itself.</div></div>
+
+        <!-- Knock patterns -->
+        <section class="band" id="patterns">
+          <div class="c" data-span="14"><span class="tag">Knock patterns</span><h2 class="sec-title">Count the knocks. Pick the action.</h2>
+            <p class="muted">These are examples. Set your own in Settings → Actions.</p></div>
+        </section>
+        <div class="band thead" data-table><div class="c th" data-span="2">Knocks</div><div class="c th" data-span="3">Pattern</div><div class="c th" data-span="5">Action</div><div class="c th" data-span="4">Formula</div></div>
+        <div class="band row-hover" data-table data-fx='=KNOCK(2) → Play / Pause'><div class="c" data-span="2">2</div><div class="c" data-span="3">● ●</div><div class="c" data-span="5">▶︎ Play / Pause</div><div class="c muted" data-span="4">=KNOCK(2)</div></div>
+        <div class="band row-hover" data-table data-fx='=KNOCK(3) → Mission Control'><div class="c" data-span="2">3</div><div class="c" data-span="3">● ● ●</div><div class="c" data-span="5">⧉ Mission Control</div><div class="c muted" data-span="4">=KNOCK(3)</div></div>
+        <div class="band row-hover" data-table data-fx='=KNOCK(4) → Lock Screen'><div class="c" data-span="2">4</div><div class="c" data-span="3">● ● ● ●</div><div class="c" data-span="5">🔒 Lock Screen</div><div class="c muted" data-span="4">=KNOCK(4)</div></div>
+        <div class="band row-hover b1" data-table data-fx='=KNOCK(2, "lid") → Screenshot'><div class="c" data-span="2">2 · lid</div><div class="c" data-span="3">● ● on the lid</div><div class="c" data-span="5">📸 Screenshot to clipboard</div><div class="c muted" data-span="4">=KNOCK(2, "lid")</div></div>
+
+        <!-- Laptop Guard -->
+        <section class="band" id="guard">
+          <div class="c" data-span="14"><span class="tag">Laptop Guard</span><h2 class="sec-title">Leave your Mac. Keep an eye on it.</h2>
+            <p class="muted">Stepping away in a café or library? Arm Laptop Guard from the menu bar and walk away.</p></div>
+        </section>
+        <div class="band b1">
+          <div class="c" data-span="8" data-fx='=GUARD("armed")'>
+            <p class="r1"><span class="check">✓</span><b>Notices everything:</b> the trackpad or keyboard being touched,</p>
+            <p class="indent">the charger being unplugged, the lid closing.</p>
+            <p><span class="check">✓</span><b>Instant photo</b> of the moment someone reached for your Mac.</p>
+            <p><span class="check">✓</span><b>Loud siren</b> at full volume through the Mac's own speakers.</p>
+            <p><span class="check">✓</span><b>Alert on your iPhone</b> with the photo, through the free ntfy app.</p>
+            <p class="b1"><span class="check">✓</span><b>Disarm with Touch ID.</b> Just unlock your Mac.</p>
+          </div>
+          <div class="c flush" data-span="5" data-at="10" data-fx='=ALERT("iPhone")'>
+            <div class="object phone">
+              <div class="clock">9:41</div>
+              <div class="notif"><img src="assets/icon.png" alt=""><div><b>Laptop Guard <small>now</small></b><span>Someone used the keyboard or trackpad. The alarm is sounding on your Mac.</span></div></div>
+              <div class="notif"><img src="assets/icon.png" alt=""><div><b>KnockSense <small>2m ago</small></b><span>Double knock → Play / Pause</span></div></div>
+            </div>
+          </div>
         </div>
+
+        <!-- Install -->
+        <section class="band" id="install">
+          <div class="c" data-span="14"><span class="tag">Get started</span><h2 class="sec-title">Up and knocking in a minute.</h2>
+            <p class="muted">No account, no setup wizard. Just three steps.</p></div>
+        </section>
+        <div class="band thead" data-table><div class="c th" data-span="1">Step</div><div class="c th" data-span="3">Do this</div><div class="c th" data-span="10">How</div></div>
+        <div class="band row-hover" data-table data-fx='=STEP(1)'><div class="c num" data-span="1">1</div><div class="c" data-span="3"><b>Download &amp; move</b></div><div class="c merged" data-span="10"><a href="https://github.com/Dig1nt1/KnockSense/releases/download/latest/KnockSense.zip">Download KnockSense</a>, unzip it and drag <span class="codey">KnockSense.app</span> into Applications.</div></div>
+        <div class="band row-hover" data-table data-fx='=STEP(2)'><div class="c num" data-span="1">2</div><div class="c" data-span="3"><b>Open &amp; allow</b></div><div class="c merged" data-span="10">Open it and click <b>Allow</b> when macOS asks for the microphone. A ✋ appears in your menu bar.</div></div>
+        <div class="band row-hover" data-table data-fx='=STEP(3)'><div class="c num" data-span="1">3</div><div class="c" data-span="3"><b>Knock twice</b></div><div class="c merged" data-span="10">Knock twice next to the trackpad. Your music plays. Then make it yours in Settings.</div></div>
+        <div class="band b1">
+          <div class="c r1 flush" data-span="8" data-at="5" data-fx='=NOTE("first launch")'>
+            <div class="object comment"><span class="tag">Note · first launch</span>macOS may say it can't verify the developer, because KnockSense isn't distributed through the App Store. Right-click the app → <b>Open</b> → <b>Open</b>. If there's no Open button, go to System Settings → Privacy &amp; Security, scroll down and click <b>Open Anyway</b>. You only need to do this once.</div>
+          </div>
+        </div>
+
+        <!-- Privacy -->
+        <section class="band b1" id="privacy">
+          <div class="c" data-span="14"><span class="tag">Privacy</span><h2 class="sec-title">It listens for knocks. Nothing else.</h2></div>
+          <div class="c merged" data-span="14" data-fx='=PRIVACY()'>Sound is analysed on your Mac, in real time, and thrown away. Nothing is recorded, saved or sent anywhere. Laptop Guard photos stay in your Pictures folder; phone alerts are optional and only go to the topic you choose. <a href="privacy.html">Read the privacy policy →</a></div>
+        </section>
+
+        <!-- FAQ -->
+        <section class="band" id="faq">
+          <div class="c" data-span="14"><span class="tag">FAQ</span><h2 class="sec-title">Questions? Answers.</h2></div>
+        </section>
+        <div class="band thead" data-table><div class="c th" data-span="4">Question</div><div class="c th" data-span="10">Answer</div></div>
+        <div class="band row-hover" data-table data-fx='=FAQ(1)'><div class="c" data-span="4"><b>Which Macs does it work on?</b></div><div class="c merged" data-span="10">Any Mac with Apple Silicon (M1 or newer) running macOS 13 Ventura or later. MacBooks work best, because knocks travel straight through the case to the built-in microphones.</div></div>
+        <div class="band row-hover" data-table data-fx='=FAQ(2)'><div class="c" data-span="4"><b>Is it free?</b></div><div class="c merged" data-span="10">Yes. KnockSense is free to download and use.</div></div>
+        <div class="band row-hover" data-table data-fx='=FAQ(3)'><div class="c" data-span="4"><b>Will doors, claps or music set it off?</b></div><div class="c merged" data-span="10">KnockSense looks for the short, sharp sound of a knuckle on the case and ignores sounds that keep going, like speech and music. Two different sounds in a row, like a door's click and slam, don't count as a pattern. For even fewer false alarms, use “Teach My Knock” and the “That wasn't me” button.</div></div>
+        <div class="band row-hover" data-table data-fx='=FAQ(4)'><div class="c" data-span="4"><b>Does it drain my battery?</b></div><div class="c merged" data-span="10">Barely. The knock detector is lightweight and runs on a tiny slice of one CPU core, and it pauses while the screen is asleep.</div></div>
+        <div class="band row-hover" data-table data-fx='=FAQ(5)'><div class="c" data-span="4"><b>Why the orange microphone dot?</b></div><div class="c merged" data-span="10">macOS always shows it while any app listens to the microphone. KnockSense only analyses sound for knocks and never records it. Pause it from the menu bar at any time.</div></div>
+        <div class="band row-hover" data-table data-fx='=FAQ(6)'><div class="c" data-span="4"><b>Can I still use “Hey Siri”?</b></div><div class="c merged" data-span="10">macOS turns off the “Hey Siri” wake word while any app is listening to the microphone, the same as during a Zoom call. Pause KnockSense to use it, or start Siri with its keyboard shortcut.</div></div>
+        <div class="band row-hover b1" data-table data-fx='=FAQ(7)'><div class="c" data-span="4"><b>Why does macOS say it can't verify the app?</b></div><div class="c merged" data-span="10">Apps from outside the App Store show this warning unless the developer pays for Apple notarization. KnockSense is safe to open; see the note under Install.</div></div>
+
+        <!-- Final -->
+        <section class="band">
+          <div class="c r1" data-span="10" data-fx='=KNOCK(2) → Download'>
+            <h2 class="headline">Give your Mac a knock.</h2>
+            <p class="muted">Free for macOS. Takes a minute to set up.</p>
+            <div class="ctas">
+              <a class="cellbtn primary" href="https://github.com/Dig1nt1/KnockSense/releases/download/latest/KnockSense.zip">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Download KnockSense</a>
+              <a class="cellbtn" href="https://github.com/Dig1nt1/KnockSense/releases/latest">Release notes ↗</a>
+            </div>
+          </div>
+        </section>
+        <footer class="band r2">
+          <div class="c faint" data-span="7">© 2026 KnockSense. Made for Mac.</div>
+          <div class="c faint end" data-span="7"><a href="privacy.html">Privacy</a> · <a href="https://github.com/Dig1nt1/KnockSense">GitHub</a> · <a href="https://github.com/Dig1nt1/KnockSense/releases/latest">Release notes</a></div>
+        </footer>
       </div>
     </div>
-  </section>
+  </main>
 
-  <section id="install">
-    <div class="wrap">
-      <div class="eyebrow">Get started</div>
-      <h2>Up and knocking in a minute.</h2>
-      <p class="sub">No account, no setup wizard. Just three steps.</p>
-      <div class="steps">
-        <div class="card step"><h3>Download & move</h3><p>Download KnockSense, unzip it and drag <b>KnockSense.app</b> into your Applications folder.</p></div>
-        <div class="card step"><h3>Open & allow</h3><p>Open it and click <b>Allow</b> when macOS asks for the microphone. A ✋ appears in your menu bar.</p></div>
-        <div class="card step"><h3>Knock twice</h3><p>Knock twice next to the trackpad. Your music plays. Then make it yours in Settings.</p></div>
-      </div>
-      <div class="note"><b>The first time you open it,</b> macOS may say it can't verify the developer, because KnockSense isn't distributed through the App Store. Right-click the app → <b>Open</b> → <b>Open</b>. If there's no Open button, go to <b>System Settings → Privacy &amp; Security</b>, scroll down and click <b>Open Anyway</b>. You only need to do this once.</div>
+  <nav class="tabs" aria-label="Sheets">
+    <span class="icon" aria-hidden="true">＋</span><span class="icon" aria-hidden="true">≡</span>
+    <div class="tablist" id="tablist">
+      <button class="tab on" data-go="top">KnockSense</button>
+      <button class="tab" data-go="features">Features</button>
+      <button class="tab" data-go="guard">Laptop Guard</button>
+      <button class="tab" data-go="install">Install</button>
+      <button class="tab" data-go="privacy">Privacy</button>
+      <button class="tab" data-go="faq">FAQ</button>
     </div>
-  </section>
+    <span class="meta">Free · macOS 13+</span>
+  </nav>
+</div>
 
-  <section class="band">
-    <div class="wrap center">
-      <div class="eyebrow">Privacy</div>
-      <h2>It listens for knocks. Nothing else.</h2>
-      <p class="sub">Sound is analysed on your Mac, in real time, and thrown away. Nothing is recorded, saved or sent anywhere. Laptop Guard photos stay in your Pictures folder; phone alerts are optional and only go to the topic you choose. <a href="privacy.html">Read the privacy policy</a>.</p>
-    </div>
-  </section>
+<div class="toast" id="toast" role="status">You're viewing as a guest. Click any cell twice to knock.</div>
 
-  <section id="faq">
-    <div class="wrap">
-      <div class="center"><div class="eyebrow">FAQ</div><h2>Questions? Answers.</h2></div>
-      <div class="faq">
-        <details><summary>Which Macs does it work on?</summary><p>Any Mac with Apple Silicon (M1 or newer) running macOS 13 Ventura or later. MacBooks work best, because knocks travel straight through the case to the built-in microphones.</p></details>
-        <details><summary>Is it free?</summary><p>Yes. KnockSense is free to download and use.</p></details>
-        <details><summary>Will doors, claps or music set it off?</summary><p>KnockSense looks for the short, sharp sound of a knuckle on the case and ignores sounds that keep going, like speech and music. Two different sounds in a row, like a door's click and slam, don't count as a pattern. For even fewer false alarms, use “Teach My Knock” and the “That wasn't me” button.</p></details>
-        <details><summary>Does it drain my battery?</summary><p>Barely. The knock detector is lightweight and runs on a tiny slice of one CPU core.</p></details>
-        <details><summary>Why does macOS show the orange microphone dot?</summary><p>macOS always shows it while any app listens to the microphone. KnockSense only analyses sound for knocks and never records it. Pause it from the menu bar at any time.</p></details>
-        <details><summary>Can I still use “Hey Siri”?</summary><p>macOS turns off the “Hey Siri” wake word while any app is listening to the microphone, the same as during a Zoom call. Pause KnockSense to use it, or start Siri with its keyboard shortcut.</p></details>
-        <details><summary>Why does macOS say it can't verify the app?</summary><p>Apps from outside the App Store show this warning unless the developer pays for Apple notarization. KnockSense is safe to open; see the steps above.</p></details>
-      </div>
-    </div>
-  </section>
+<script>
+(() => {
+  const root = document.documentElement;
+  const scroller = document.getElementById('scroller');
+  const cells = document.getElementById('cells');
+  const colheads = document.getElementById('colheads');
+  const rowheads = document.getElementById('rowheads');
+  const sel = document.getElementById('sel');
+  const refEl = document.getElementById('ref');
+  const formula = document.getElementById('formula');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const RH = 24;
+  let N = 14, CW = 100, narrow = false;
+  let listening = true, lastUser = -1e9;
+  let selCell = { c: 0, r: 0 };
 
-  <section class="final">
-    <div class="wrap">
-      <img src="assets/icon.png" alt="">
-      <h2>Give your Mac a knock.</h2>
-      <p class="sub" style="margin-left:auto;margin-right:auto">Free for macOS. Takes a minute to set up.</p>
-      <a class="btn btn-primary" href="https://github.com/Dig1nt1/KnockSense/releases/download/latest/KnockSense.zip">Download KnockSense</a>
-    </div>
-  </section>
-
-  <footer>
-    <div class="wrap">
-      <div>© 2026 KnockSense. Made for Mac.</div>
-      <div style="display:flex;gap:22px"><a href="privacy.html">Privacy</a><a href="https://github.com/Dig1nt1/KnockSense">GitHub</a><a href="https://github.com/Dig1nt1/KnockSense/releases/latest">Release notes</a></div>
-    </div>
-  </footer>
-
-  <script>
-    // Hero demo: cycle through knock → action examples with a tap animation on the palm rest.
-    const examples = [
-      ["knock knock", "▶︎ Play / Pause", [68, 72]],
-      ["knock knock knock", "Mission Control", [30, 34, 38]],
-      ["knock on the lid", "🔒 Lock Screen", [50]],
-      ["knock knock", "📸 Screenshot to clipboard", [64, 68]],
-    ];
-    const knockEl = document.getElementById("demo-knock");
-    const actionEl = document.getElementById("demo-action");
-    const base = document.querySelector(".base");
-    let i = 0, userKnocked = false;
-    function play() {
-      if (userKnocked) return;
-      const [knock, action, spots] = examples[i % examples.length];
-      actionEl.style.opacity = 0;
-      spots.forEach((left, n) => setTimeout(() => {
-        const dot = document.createElement("span");
-        dot.className = "tap on"; dot.style.left = left + "%";
-        base.appendChild(dot); setTimeout(() => dot.remove(), 800);
-      }, n * 220));
-      setTimeout(() => { knockEl.textContent = knock; actionEl.textContent = action; actionEl.style.opacity = 1; }, spots.length * 220 + 150);
-      i++;
+  // Pixel logo, drawn in tiny cells.
+  const FONT = {
+    K: ['10001','10010','10100','11000','10100','10010','10001'],
+    N: ['10001','11001','10101','10011','10001','10001','10001'],
+    O: ['01110','10001','10001','10001','10001','10001','01110'],
+    C: ['01110','10001','10000','10000','10000','10001','01110'],
+    S: ['01111','10000','10000','01110','00001','00001','11110'],
+    E: ['11111','10000','10000','11110','10000','10000','11111'],
+  };
+  const pixels = document.getElementById('pixels');
+  (() => {
+    const words = [['KNOCK', ''], ['SENSE', 'blue']];
+    const cols = 29, rows = 16;
+    pixels.style.gridTemplateColumns = `repeat(${cols}, var(--px, 12px))`;
+    let html = '';
+    for (let r = 0; r < rows; r++) {
+      const w = r < 7 ? 0 : r >= 9 ? 1 : -1;
+      const gr = w === 0 ? r : r - 9;
+      for (let c = 0; c < cols; c++) {
+        let on = false;
+        if (w >= 0) {
+          const ch = words[w][0][Math.floor(c / 6)], lc = c % 6;
+          on = lc < 5 && !!ch && FONT[ch][gr][lc] === '1';
+        }
+        html += `<i class="${on ? 'on ' + words[w][1] : ''}" style="--d:${c * 18 + r * 6}ms"></i>`;
+      }
     }
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) { play(); setInterval(play, 3200); }
+    pixels.innerHTML = html;
+  })();
 
-    // ---------------------------------------------------------------------------------------------
-    // Fabric: a silk sheet simulated as a height field (slow drifting folds + a ripple wave equation),
-    // shaded per cell into a small image and smoothly scaled up. Clicking it is a knock.
-    (() => {
-      const hero = document.getElementById("hero");
-      const canvas = document.getElementById("fabric");
-      const ctx = canvas.getContext("2d");
-      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const dark = window.matchMedia("(prefers-color-scheme: dark)");
-      let W = 0, H = 0;                      // simulation grid
-      let cur, prev, fold, img, buf, bctx;
-      let palette;
+  const wave = document.getElementById('wave');
+  wave.innerHTML = Array.from({ length: 13 }, (_, i) => `<span style="--i:${i}">knock knock</span>`).join('');
 
-      function setPalette() {
-        palette = dark.matches
-          ? { lo: [4, 5, 10], mid: [14, 17, 40], hi: [46, 58, 138], spec: [130, 150, 235], relief: 0.6 }
-          : { lo: [150, 170, 220], mid: [212, 222, 248], hi: [252, 252, 255], spec: [255, 255, 255], relief: 0.85 };
-      }
-      setPalette();
-      dark.addEventListener?.("change", () => { setPalette(); if (reduceMotion) frame(0); });
+  // Layout: columns, spans, rows snapped to the grid, headers.
+  const letters = i => { let s = ''; i++; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+  function layout() {
+    const w = cells.clientWidth;
+    N = Math.max(4, Math.min(14, Math.floor(w / 92)));
+    narrow = N < 9;
+    CW = w / N;
+    root.style.setProperty('--n', N);
+    root.classList.toggle('narrow', narrow);
+    colheads.innerHTML = Array.from({ length: N }, (_, i) => `<span>${letters(i)}</span>`).join('');
+    const px = Math.max(6, Math.min(15, Math.floor((CW * Math.min(N, 5) - 30) / 29)));
+    pixels.style.setProperty('--px', px + 'px');
 
-      function resize() {
-        const rect = canvas.getBoundingClientRect();
-        // The canvas is blurred, so it needn't be drawn at full resolution.
-        canvas.width = Math.round(rect.width * 0.75);
-        canvas.height = Math.round(rect.height * 0.75);
-        const cols = rect.width > 900 ? 170 : rect.width > 600 ? 130 : 90;
-        W = cols; H = Math.max(40, Math.round(cols * rect.height / rect.width));
-        cur = new Float32Array(W * H); prev = new Float32Array(W * H); fold = new Float32Array(W * H);
-        buf = document.createElement("canvas"); buf.width = W; buf.height = H;
-        bctx = buf.getContext("2d"); img = bctx.createImageData(W, H);
-        if (reduceMotion) frame(0);
-      }
-
-      // (clientX, clientY) → ripple on the grid (the canvas is slightly larger than the hero).
-      function impulseAt(clientX, clientY, strength, radius) {
-        const c = canvas.getBoundingClientRect();
-        impulse((clientX - c.left) / c.width, (clientY - c.top) / c.height, strength, radius);
-      }
-
-      function impulse(px, py, strength, radius) {
-        const cx = px * W, cy = py * H;
-        const r = Math.max(2, radius);
-        for (let y = Math.max(1, Math.floor(cy - r * 2)); y < Math.min(H - 1, cy + r * 2); y++) {
-          for (let x = Math.max(1, Math.floor(cx - r * 2)); x < Math.min(W - 1, cx + r * 2); x++) {
-            const d2 = ((x - cx) ** 2 + (y - cy) ** 2) / (r * r);
-            cur[y * W + x] -= strength * Math.exp(-d2);
-          }
+    document.querySelectorAll('.band').forEach(band => {
+      const kids = [...band.children].filter(k => k.dataset.span);
+      const isTable = band.hasAttribute('data-table');
+      kids.forEach((k, idx) => {
+        let col;
+        if (narrow) {
+          if (k.hasAttribute('data-half')) col = `span ${Math.floor(N / 2)}`;
+          else if (isTable && kids.length > 2) col = idx === 0 ? '1 / span 1' : `2 / span ${N - 1}`;
+          else col = `1 / span ${N}`;
+        } else {
+          const span = Math.min(+k.dataset.span, N);
+          const at = k.dataset.at ? Math.min(+k.dataset.at, N - span + 1) : 0;
+          col = at ? `${at} / span ${span}` : `span ${span}`;
         }
-      }
-
-      function step() {
-        // Classic ripple: new = (neighbours / 2) - previous, damped.
-        for (let y = 1; y < H - 1; y++) {
-          for (let x = 1; x < W - 1; x++) {
-            const i = y * W + x;
-            prev[i] = ((cur[i - 1] + cur[i + 1] + cur[i - W] + cur[i + W]) * 0.5 - prev[i]) * 0.985;
-          }
-        }
-        const t = prev; prev = cur; cur = t;
-      }
-
-      // Large, slowly drifting folds, like silk in a light breeze.
-      function folds(x, y, t) {
-        return 3.2 * Math.sin(x * 0.045 + y * 0.02 + t * 0.35)
-             + 2.0 * Math.sin(x * 0.018 - y * 0.06 + t * 0.22 + 1.7)
-             + 1.1 * Math.sin((x + y) * 0.09 - t * 0.5);
-      }
-
-      const L = (() => { const v = [-0.45, -0.65, 0.62]; const n = Math.hypot(...v); return v.map(c => c / n); })();
-      const Hv = (() => { const v = [L[0], L[1], L[2] + 1]; const n = Math.hypot(...v); return v.map(c => c / n); })();
-
-      function frame(ms) {
-        const t = ms / 1000;
-        const d = img.data, p = palette;
-        for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) fold[i] = folds(x, y, t);
-        let k = 0;
-        for (let y = 0; y < H; y++) {
-          for (let x = 0; x < W; x++) {
-            const i = y * W + x;
-            const xl = x > 0 ? i - 1 : i, xr = x < W - 1 ? i + 1 : i;
-            const yu = y > 0 ? i - W : i, yd = y < H - 1 ? i + W : i;
-            // Height gradient: drifting folds + knock ripples.
-            const gx = (fold[xr] - fold[xl]) * 0.5 + (cur[xr] - cur[xl]) * 1.3;
-            const gy = (fold[yd] - fold[yu]) * 0.5 + (cur[yd] - cur[yu]) * 1.3;
-            let nx = -gx * p.relief, ny = -gy * p.relief, nz = 1;
-            const inv = 1 / Math.hypot(nx, ny, nz); nx *= inv; ny *= inv; nz *= inv;
-            const diff = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
-            const spec = Math.pow(Math.max(0, nx * Hv[0] + ny * Hv[1] + nz * Hv[2]), 38) * 0.85;
-            const sheen = Math.pow(1 - nz, 1.5) * 0.6;            // silk catches light at grazing angles
-            const a = Math.min(1, diff * 1.1);
-            const lo = a < 0.5 ? p.lo : p.mid, hi = a < 0.5 ? p.mid : p.hi, f = a < 0.5 ? a * 2 : (a - 0.5) * 2;
-            const s = Math.min(1, spec + sheen * 0.35);
-            d[k]     = (lo[0] + (hi[0] - lo[0]) * f) * (1 - s) + p.spec[0] * s;
-            d[k + 1] = (lo[1] + (hi[1] - lo[1]) * f) * (1 - s) + p.spec[1] * s;
-            d[k + 2] = (lo[2] + (hi[2] - lo[2]) * f) * (1 - s) + p.spec[2] * s;
-            d[k + 3] = 255;
-            k += 4;
-          }
-        }
-        bctx.putImageData(img, 0, 0);
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = "high";
-        ctx.drawImage(buf, 0, 0, canvas.width, canvas.height);
-      }
-
-      let running = !reduceMotion, visible = true;
-      function loop(ms) {
-        if (!running) return;
-        if (visible) { step(); step(); frame(ms); }
-        requestAnimationFrame(loop);
-      }
-
-      // Knocks: click / tap the fabric. Count quick clicks like the app counts knocks.
-      const actions = { 1: ["1 knock", "Try twice, quickly"], 2: ["2 knocks", "▶︎ Play / Pause"],
-                        3: ["3 knocks", "Mission Control"], 4: ["4 knocks", "🔒 Lock Screen"] };
-      let count = 0, timer = null, lastX = 0, lastY = 0;
-      const hint = document.getElementById("fabric-hint");
-      hero.addEventListener("pointerdown", (e) => {
-        if (e.target.closest("a, button, .demo")) return;
-        const r = hero.getBoundingClientRect();
-        const x = e.clientX - r.left, y = e.clientY - r.top;
-        impulseAt(e.clientX, e.clientY, 9, W / 38);
-        if (reduceMotion) frame(performance.now());
-        const ring = document.createElement("span");
-        ring.className = "knock-ring"; ring.style.left = x + "px"; ring.style.top = y + "px";
-        hero.appendChild(ring); setTimeout(() => ring.remove(), 750);
-        count = Math.min(count + 1, 4); lastX = x; lastY = y;
-        clearTimeout(timer);
-        timer = setTimeout(() => {
-          const [knocks, action] = actions[count];
-          const pill = document.createElement("div");
-          pill.className = "knock-pill"; pill.style.left = lastX + "px"; pill.style.top = (lastY - 14) + "px";
-          pill.innerHTML = `<small>${knocks}</small>${action}`;
-          hero.appendChild(pill); setTimeout(() => pill.remove(), 2300);
-          if (count >= 2) {
-            userKnocked = true;
-            knockEl.textContent = count === 2 ? "knock knock" : count === 3 ? "knock knock knock" : "knock knock knock knock";
-            actionEl.textContent = action; actionEl.style.opacity = 1;
-            if (hint) hint.style.opacity = 0;
-          }
-          count = 0;
-        }, 450);
+        k.style.gridColumn = col;
       });
-      // A finger dragged across silk leaves a soft wake.
-      let lastMove = 0;
-      hero.addEventListener("pointermove", (e) => {
-        if (reduceMotion || e.pointerType === "touch") return;
-        const now = performance.now();
-        if (now - lastMove < 40) return;
-        lastMove = now;
-        impulseAt(e.clientX, e.clientY, 0.9, W / 60);
-      });
+    });
+    snapRows();
+  }
+  function snapRows() {
+    const bands = [...document.querySelectorAll('.band')];
+    bands.forEach(b => { b.style.minHeight = ''; });
+    const hs = bands.map(b => b.getBoundingClientRect().height);
+    bands.forEach((b, i) => { b.style.minHeight = Math.max(RH, Math.ceil((hs[i] - 0.5) / RH) * RH) + 'px'; });
+    const rows = Math.ceil(cells.scrollHeight / RH);
+    if (rowheads.childElementCount !== rows) rowheads.innerHTML = Array.from({ length: rows }, (_, i) => `<span>${i + 1}</span>`).join('');
+    sizeCanvas();
+    placeSel(selCell.c, selCell.r);
+  }
 
-      new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }).observe(hero);
-      window.addEventListener("resize", resize);
-      resize();
-      if (running) requestAnimationFrame(loop); else frame(0);
-    })();
-  </script>
+  function placeSel(c, r) {
+    c = Math.max(0, Math.min(c, N - 1));
+    selCell = { c, r };
+    sel.style.left = (c * CW - 1) + 'px';
+    sel.style.top = (r * RH - 1) + 'px';
+    sel.style.width = (CW + 1) + 'px';
+    sel.style.height = (RH + 1) + 'px';
+    refEl.textContent = letters(c) + (r + 1);
+    [...colheads.children].forEach((s, i) => s.classList.toggle('on', i === c));
+    rowheads.querySelectorAll('.on').forEach(s => s.classList.remove('on'));
+    if (rowheads.children[r]) rowheads.children[r].classList.add('on');
+  }
+
+  // Ripple canvas: cells light up in rings around a knock. Coordinates are in sheet pixels.
+  const cv = document.getElementById('ripple');
+  const ctx = cv.getContext('2d');
+  let dpr = 1, VH = 0, running = false, accent = '31,111,235';
+  const ripples = [];
+  function sizeCanvas() {
+    VH = Math.max(0, scroller.clientHeight - RH);
+    dpr = Math.min(2, devicePixelRatio || 1);
+    cv.width = Math.round(cells.clientWidth * dpr);
+    cv.height = Math.round(VH * dpr);
+    cv.style.height = VH + 'px';
+    cv.style.marginBottom = -VH + 'px';
+    accent = getComputedStyle(root).getPropertyValue('--accent-rgb').trim() || accent;
+  }
+  function ripple(x, y, s = 1) {
+    if (reduced) return;
+    ripples.push({ x, y, t0: performance.now(), s });
+    if (!running) { running = true; requestAnimationFrame(draw); }
+  }
+  function draw(now) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cv.width / dpr, cv.height / dpr);
+    for (let i = ripples.length - 1; i >= 0; i--) if (now - ripples[i].t0 > 1500) ripples.splice(i, 1);
+    if (!ripples.length) { running = false; return; }
+    const top = scroller.scrollTop;
+    const r0 = Math.floor(top / RH), r1 = Math.ceil((top + VH) / RH);
+    for (let r = r0; r <= r1; r++) {
+      const cy = r * RH + RH / 2;
+      for (let c = 0; c < N; c++) {
+        const cx = c * CW + CW / 2;
+        let a = 0;
+        for (const p of ripples) {
+          const t = (now - p.t0) / 1000;
+          const d = Math.hypot((cx - p.x) * 0.55, cy - p.y);
+          a += Math.exp(-Math.pow((d - t * 600) / 34, 2)) * Math.max(0, 1 - t / 1.5) * 0.45 * p.s;
+        }
+        if (a > 0.02) {
+          ctx.fillStyle = `rgba(${accent},${Math.min(a, 0.6).toFixed(3)})`;
+          ctx.fillRect(c * CW, r * RH - top, CW - 1, RH - 1);
+        }
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+
+  // Demo screen.
+  const act = document.getElementById('demo-action');
+  const heard = document.getElementById('demo-heard');
+  const meta = document.getElementById('demo-meta');
+  const dots = [...document.querySelectorAll('#dots i')];
+  const ACTIONS = { 1: ['One knock', 'knock'], 2: ['▶︎ Play / Pause', 'knock knock'], 3: ['⧉ Mission Control', 'knock knock knock'], 4: ['🔒 Lock Screen', 'knock knock knock knock'] };
+  function setScreen(k, metaText) {
+    act.classList.add('swap');
+    setTimeout(() => { act.textContent = ACTIONS[k][0]; act.classList.remove('swap'); }, reduced ? 0 : 160);
+    heard.textContent = k === 1 ? 'knock twice for an action' : ACTIONS[k][1];
+    dots.forEach((d, i) => d.classList.toggle('on', i < k));
+    meta.textContent = metaText;
+  }
+  function show(n, who, fx) {
+    const k = Math.min(n, 4);
+    setScreen(k, (who ? who : 'you') + ` knocked ${n}×` + (n > 4 ? ' · 4 is the most' : ''));
+    if (k === 1) formula.textContent = fx || '=KNOCK(1) → no action · knock twice';
+    else formula.innerHTML = `=KNOCK(<b>${k}</b>) → ${ACTIONS[k][0]}`;
+    pixels.classList.remove('hit'); void pixels.offsetWidth; if (!reduced) pixels.classList.add('hit');
+  }
+  const loop = [2, 3, 4, 2];
+  let auto = 0;
+  setScreen(2, 'click any cell twice to knock');
+  setInterval(() => {
+    if (!listening || performance.now() - lastUser < 9000 || document.hidden) return;
+    auto = (auto + 1) % loop.length;
+    setScreen(loop[auto], 'click any cell twice to knock');
+  }, 3200);
+
+  function pill(x, y, n, who) {
+    const k = Math.min(n, 4);
+    const p = document.createElement('div');
+    p.className = 'pill';
+    p.style.left = Math.max(90, Math.min(cells.clientWidth - 90, x)) + 'px';
+    p.style.top = (y - 10) + 'px';
+    p.innerHTML = (k === 1 ? 'knock' : ACTIONS[k][0]) + `<small>${who ? who + ' · ' : ''}${n}× knock${n > 1 ? 's' : ''}${k === 1 ? ' · try twice' : ''}</small>`;
+    cells.appendChild(p);
+    setTimeout(() => p.remove(), 1700);
+  }
+
+  // Clicks on the sheet are knocks: count them like the app does.
+  let count = 0, timer = 0, lastXY = [0, 0], lastFx = '';
+  cells.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || e.target.closest('a, button')) return;
+    const rect = cells.getBoundingClientRect();
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
+    placeSel(Math.floor(x / CW), Math.floor(y / RH));
+    hideToast();
+    const fxEl = e.target.closest('[data-fx]');
+    if (count === 0) lastFx = fxEl ? fxEl.dataset.fx : '';
+    if (!listening) { formula.textContent = lastFx || ''; return; }
+    lastUser = performance.now();
+    ripple(x, y);
+    count++; lastXY = [x, y];
+    clearTimeout(timer);
+    timer = setTimeout(() => { const n = count; count = 0; show(n, null, lastFx); pill(lastXY[0], lastXY[1], n); }, 450);
+  });
+
+  // Tabs, menus and big cells scroll to their section.
+  function go(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    scroller.scrollTo({ top: id === 'top' ? 0 : el.offsetTop, behavior: reduced ? 'auto' : 'smooth' });
+    history.replaceState(null, '', id === 'top' ? location.pathname : '#' + id);
+  }
+  document.querySelectorAll('[data-go]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); go(a.dataset.go); }));
+  const tabs = [...document.querySelectorAll('.tab')];
+  const secs = ['top', 'features', 'guard', 'install', 'privacy', 'faq'];
+  let lastOn = null;
+  function activeTab() {
+    const y = scroller.scrollTop + scroller.clientHeight * 0.3;
+    let cur = 'top';
+    for (const id of secs) if (document.getElementById(id).offsetTop <= y) cur = id;
+    if (scroller.scrollTop > 10 && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4) cur = 'faq';
+    tabs.forEach(t => t.classList.toggle('on', t.dataset.go === cur));
+    document.querySelectorAll('.big').forEach(b => b.classList.toggle('on', b.dataset.go === cur));
+    const on = tabs.find(t => t.dataset.go === cur);
+    if (on !== lastOn) {
+      const list = on.parentElement;
+      if (on.offsetLeft < list.scrollLeft || on.offsetLeft + on.offsetWidth > list.scrollLeft + list.clientWidth) list.scrollLeft = on.offsetLeft - 8;
+      lastOn = on;
+    }
+  }
+  scroller.addEventListener('scroll', activeTab, { passive: true });
+
+  const listenBtn = document.getElementById('listen');
+  listenBtn.addEventListener('click', () => {
+    listening = !listening;
+    listenBtn.classList.toggle('paused', !listening);
+    listenBtn.setAttribute('aria-pressed', listening);
+    document.getElementById('listen-label').textContent = listening ? 'Listening for knocks' : 'Paused';
+  });
+  const star = document.getElementById('star');
+  star.addEventListener('click', () => { const on = star.classList.toggle('on'); star.textContent = on ? '★' : '☆'; });
+
+  const toast = document.getElementById('toast');
+  function hideToast() { toast.classList.add('hide'); }
+  setTimeout(hideToast, 7000);
+  toast.addEventListener('click', hideToast);
+
+  // Two collaborators named after knock areas wander around the sheet and knock now and then.
+  const people = [{ name: 'Palm rest', color: '#1f6feb' }, { name: 'Lid', color: '#e8730c' }];
+  const startCursors = () => { if (!reduced) people.forEach((p, i) => {
+    const el = document.createElement('div');
+    el.className = 'cursor';
+    el.innerHTML = `<svg viewBox="0 0 18 18"><path d="M2 1.5 15.5 9 9.2 10.3 6.4 16.2z" fill="${p.color}" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg><span style="background:${p.color}">${p.name}</span>`;
+    cells.appendChild(el);
+    const cur = { x: 0, y: 0 };
+    const move = jump => {
+      const top = scroller.scrollTop;
+      const c = 1 + Math.floor(Math.random() * Math.max(1, N - 3));
+      const r = Math.floor(top / RH) + 3 + Math.floor(Math.random() * Math.max(2, (scroller.clientHeight - 160) / RH));
+      cur.x = c * CW + CW * (0.3 + Math.random() * 0.4);
+      cur.y = r * RH + RH * 0.5;
+      if (jump) el.style.transition = 'none';
+      el.style.transform = `translate(${cur.x}px, ${cur.y}px)`;
+      if (jump) { void el.offsetWidth; el.style.transition = ''; }
+    };
+    const inView = () => cur.y > scroller.scrollTop + RH && cur.y < scroller.scrollTop + scroller.clientHeight - RH * 2;
+    move(true);
+    const tick = () => {
+      if (!document.hidden) {
+        const quiet = performance.now() - lastUser > 6000;
+        if (listening && quiet && inView() && Math.random() < 0.4) {
+          el.classList.remove('tap'); void el.offsetWidth; el.classList.add('tap');
+          const n = 2 + Math.floor(Math.random() * 2);
+          for (let k = 0; k < n; k++) setTimeout(() => ripple(cur.x, cur.y, 0.6), k * 160);
+          setTimeout(() => { if (performance.now() - lastUser > 6000) { show(n, p.name); pill(cur.x, cur.y, n, p.name); } }, n * 160 + 250);
+        } else move(!inView() || cur.x > cells.clientWidth - 40);
+      }
+      setTimeout(tick, 2600 + Math.random() * 2600 + i * 700);
+    };
+    setTimeout(tick, 1800 + i * 1500);
+  }); };
+
+  // Arrow keys move the selected cell.
+  addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('a, button, input')) return;
+    const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (!m) return;
+    e.preventDefault();
+    const r = Math.max(0, Math.min(rowheads.childElementCount - 1, selCell.r + m[1]));
+    placeSel(selCell.c + m[0], r);
+    const y = r * RH;
+    if (y < scroller.scrollTop || y > scroller.scrollTop + scroller.clientHeight - 2 * RH) scroller.scrollTop = y - scroller.clientHeight / 2;
+  });
+
+  layout();
+  activeTab();
+  startCursors();
+  addEventListener('resize', () => { clearTimeout(layout.t); layout.t = setTimeout(layout, 80); });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', sizeCanvas);
+  if (document.fonts) document.fonts.ready.then(snapRows);
+  addEventListener('load', snapRows);
+  if (location.hash) setTimeout(() => go(location.hash.slice(1)), 150);
+})();
+</script>
 </body>
 </html>
