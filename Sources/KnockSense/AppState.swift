@@ -135,6 +135,8 @@ final class AppState: ObservableObject {
     private var pollTask: Task<Void, Never>?
     private var flashTask: Task<Void, Never>?
     private var saveTask: Task<Void, Never>?
+    /// `KNOCKSENSE_DEBUG=1`: log every sound the microphone detects and what happened to it.
+    private static let debugKnocks = ProcessInfo.processInfo.environment["KNOCKSENSE_DEBUG"] != nil
     private var suppressUntil: TimeInterval = 0
     private var trainingCollector = TrainingCollector()
     private var watchdogTask: Task<Void, Never>?
@@ -488,6 +490,7 @@ final class AppState: ObservableObject {
     }
 
     private func motionStateChanged(_ newState: MotionSensor.State) {
+        if Self.debugKnocks { NSLog("KS-DEBUG motion state: %@", String(describing: newState)) }
         motionState = newState
         helperInstalled = MotionHelperInstaller.isInstalled
         guard config.detectionSource == .motion else { return }
@@ -562,6 +565,11 @@ final class AppState: ObservableObject {
     private func handleKnock(peak: Float, features: [Double], at time: TimeInterval? = nil) {
         let current = ProcessInfo.processInfo.systemUptime
         let now = time ?? current
+        if Self.debugKnocks {
+            NSLog("KS-DEBUG heard sound peak=%.3f enabled=%d suppressed=%d typingAgo=%.2f paused=%d guard=%d training=%d",
+                  peak, config.enabled ? 1 : 0, now < suppressUntil ? 1 : 0, InputActivity.secondsSinceLastInput(),
+                  pausedForSleep ? 1 : 0, guardian.isActive ? 1 : 0, training != nil ? 1 : 0)
+        }
         guard config.enabled, now >= suppressUntil, !features.isEmpty else { return }
         guard !guardian.isActive else { return }      // no knock actions while Laptop Guard is armed
         guard !pausedForSleep else { return }          // the mic may stay on for sonar; knocks stay paused
@@ -630,6 +638,7 @@ final class AppState: ObservableObject {
         if config.verifyKnocks {
             let verdict = KnockVerifier.verify(sound, knocks: config.trainedKnocks, rejected: config.rejectedSounds,
                                                midPattern: midPattern)
+            if Self.debugKnocks { NSLog("KS-DEBUG verdict=%@ midPattern=%d", String(describing: verdict), midPattern ? 1 : 0) }
             if let reason = Self.rejectionReason(verdict) {
                 lastKnock = "Ignored a sound — \(reason)"
                 // A knock dropped in the middle of a pattern changes the count; say so.
@@ -683,6 +692,7 @@ final class AppState: ObservableObject {
         let zoneName = pattern.zoneID.flatMap { id in config.zones.first { $0.id == id }?.name }
         let description = "\(pattern.count) knock\(pattern.count == 1 ? "" : "s")" + (zoneName.map { " on \($0)" } ?? "")
         let rules = RuleMatcher.match(pattern, rules: config.rules)
+        if Self.debugKnocks { NSLog("KS-DEBUG pattern count=%d consistent matchedRules=%d", pattern.count, rules.count) }
         guard !rules.isEmpty else {
             // A single stray sound isn't worth a log line unless single knocks are used.
             if pattern.count > 1 || config.rules.contains(where: { $0.enabled && $0.knockCount == 1 }) {

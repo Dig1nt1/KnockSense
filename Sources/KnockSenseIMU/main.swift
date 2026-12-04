@@ -159,7 +159,12 @@ guard server.start() else {
 
 let reportBuffer = UnsafeMutablePointer<UInt8>.allocate(capacity: 4096)
 
+// The device must stay alive for as long as the helper runs: if it is released after setup, its
+// run-loop source goes with it and no readings ever arrive (the helper still says "ok").
+var accelerometer: IOHIDDevice?
+
 if let device = findAccelerometer() {
+    accelerometer = device
     let status = IOHIDDeviceOpen(device, IOOptionBits(kIOHIDOptionsTypeNone))
     if status == kIOReturnSuccess {
         server.hello = "KSIMU \(helperVersion) ok\n"
