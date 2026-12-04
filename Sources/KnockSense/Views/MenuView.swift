@@ -110,6 +110,7 @@ struct MenuView: View {
     private var footer: some View {
         VStack(spacing: 6) {
             UpdateStatusNote(updater: state.updater)
+                .padding(.horizontal, 12)
             HStack(spacing: 4) {
                 FooterButton(title: "Settings", icon: "gearshape") { SettingsWindowController.shared.show(state: state) }
                 UpdateFooterButton(updater: state.updater)

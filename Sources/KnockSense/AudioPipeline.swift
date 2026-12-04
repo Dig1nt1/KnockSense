@@ -173,9 +173,36 @@ final class AudioPipeline: @unchecked Sendable {
         // Pointing the engine at the built-in mic during start() itself triggers this notification;
         // restarting for that would loop forever.
         guard CFAbsoluteTimeGetCurrent() - lastStartTime > 2 else { return }
-        var message: String?
-        do { try restart() } catch { message = error.localizedDescription }
-        onRestart?(message)
+        restartAfterChange(attempt: 0)
+    }
+
+    /// While a device is switching (AirPods connecting, display waking…) the first restart often
+    /// fails with a CoreAudio error. Wait a moment and try again before reporting a problem.
+    private func restartAfterChange(attempt: Int) {
+        do {
+            try restart()
+            onRestart?(nil)
+        } catch {
+            let delays = [0.5, 1.0, 2.0, 4.0]
+            if attempt < delays.count {
+                stop()
+                DispatchQueue.main.asyncAfter(deadline: .now() + delays[attempt]) { [weak self] in
+                    guard let self, !self.isRunning else { return }
+                    self.restartAfterChange(attempt: attempt + 1)
+                }
+            } else {
+                onRestart?(Self.describe(error))
+            }
+        }
+    }
+
+    /// "The operation couldn't be completed" alone says nothing; add the CoreAudio code.
+    static func describe(_ error: Error) -> String {
+        let ns = error as NSError
+        if ns.domain == NSOSStatusErrorDomain || ns.domain.contains("coreaudio") || ns.domain.contains("avfaudio") {
+            return "the audio device was busy or switching (code \(ns.code))"
+        }
+        return error.localizedDescription
     }
 
     private func process(_ channels: [[Float]], sampleRate: Double) {

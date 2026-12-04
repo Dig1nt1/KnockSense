@@ -108,7 +108,7 @@ struct UpdateStatusNote: View {
         switch updater.status {
         case .idle: return nil
         case .checking: return "Checking for updates…"
-        case .upToDate: return "You're up to date (\(updater.versionText))."
+        case .upToDate: return "You're up to date · \(updater.versionText)"
         case .available(let info): return "Build \(info.build) is ready to install."
         case .downloading: return "Downloading the update…"
         case .installing: return "Installing — KnockSense will restart…"

@@ -429,9 +429,12 @@ final class AppState: ObservableObject {
         guard now - lastRecovery > 5 else { return }      // give each restart time to settle
 
         if !micRunning {
-            // Starting failed earlier (e.g. right at launch): keep retrying quietly.
+            // Starting failed earlier (at launch, or a device switch): keep retrying quietly with a
+            // fresh engine, since a failed one can stay stuck on the old device.
             lastRecovery = now
-            startEngine()
+            let hadError = engineError != nil
+            restartMicrophone(log: false)
+            if hadError && micRunning { appendLog("Microphone is back") }
             return
         }
         let health = audio.health()
@@ -462,7 +465,7 @@ final class AppState: ObservableObject {
         } catch {
             micRunning = false
             if config.detectionSource == .microphone { listening = false }
-            engineError = error.localizedDescription
+            engineError = AudioPipeline.describe(error) + " — retrying…"
         }
     }
 
@@ -536,16 +539,16 @@ final class AppState: ObservableObject {
         } catch {
             micRunning = false
             if config.detectionSource == .microphone { listening = false }
-            engineError = error.localizedDescription
+            engineError = AudioPipeline.describe(error) + " — retrying…"
         }
     }
 
     private func audioRestarted(error: String?) {
         micRunning = audio.isRunning
         if config.detectionSource == .microphone { listening = audio.isRunning }
-        engineError = error
+        engineError = error.map { "Microphone: \($0) — retrying…" }
         inputDescription = audio.inputDescription
-        appendLog(error == nil ? "Microphone changed: \(audio.inputDescription)" : "Microphone error: \(error!)")
+        appendLog(error == nil ? "Microphone changed: \(audio.inputDescription)" : "Microphone paused: \(error!) — retrying")
     }
 
     // MARK: - Knock handling
